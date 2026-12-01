@@ -12,7 +12,6 @@ const displayNameField = z
   .trim()
   .max(60, 'Máximo 60 caracteres')
   .optional()
-  .transform((v) => v || undefined)
 
 export const profileSetupSchema = z.object({
   username: usernameField,
