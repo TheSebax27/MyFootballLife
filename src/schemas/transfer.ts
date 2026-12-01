@@ -62,17 +62,32 @@ const yearField = z
     'Año entre 1990 y 2100',
   )
 
-export const playerTransferSchema = z.object({
-  season_id: z.string().uuid('Selecciona una temporada'),
-  type: z.enum(PLAYER_TRANSFER_TYPES),
-  to_club_name: z.string().max(80).optional(),
-  fee: feeField,
-  currency: z.string().length(3),
-  wage: feeField,
-  wage_frequency: z.enum(['weekly', 'monthly', 'annual']).optional(),
-  transfer_date: z.string().optional(),
-  notes: z.string().max(1000).optional(),
-})
+const dateField = z
+  .string()
+  .optional()
+  .refine((v) => !v || !isNaN(Date.parse(v)), 'Fecha inválida')
+
+export const playerTransferSchema = z
+  .object({
+    season_id: z.string().uuid('Selecciona una temporada'),
+    type: z.enum(PLAYER_TRANSFER_TYPES),
+    to_club_name: z.string().max(80).optional(),
+    fee: feeField,
+    currency: z.string().length(3),
+    wage: feeField,
+    wage_frequency: z.enum(['weekly', 'monthly', 'annual']).optional(),
+    transfer_date: dateField,
+    notes: z.string().max(1000).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if ((data.type === 'player_transfer' || data.type === 'player_loan') && !data.to_club_name?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['to_club_name'],
+        message: 'El club de destino es requerido para este tipo de movimiento',
+      })
+    }
+  })
 
 export type PlayerTransferFormValues = z.infer<typeof playerTransferSchema>
 
@@ -86,7 +101,7 @@ export const transferSchema = z.object({
   currency: z.string().length(3),
   wage_weekly: feeField,
   contract_until: yearField,
-  transfer_date: z.string().optional(),
+  transfer_date: dateField,
   notes: z.string().max(1000).optional(),
 })
 

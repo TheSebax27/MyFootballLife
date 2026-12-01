@@ -7,15 +7,22 @@ const usernameField = z
   .regex(/^[a-z0-9_]+$/, 'Solo letras minúsculas, números y guion bajo (_)')
   .transform((v) => v.toLowerCase())
 
+const displayNameField = z
+  .string()
+  .trim()
+  .max(60, 'Máximo 60 caracteres')
+  .optional()
+  .transform((v) => v || undefined)
+
 export const profileSetupSchema = z.object({
   username: usernameField,
-  display_name: z.string().max(60, 'Máximo 60 caracteres').optional(),
+  display_name: displayNameField,
 })
 
 export const profileEditSchema = z.object({
   username: usernameField,
-  display_name: z.string().max(60, 'Máximo 60 caracteres').optional(),
-  bio: z.string().max(500, 'Máximo 500 caracteres').optional(),
+  display_name: displayNameField,
+  bio: z.string().trim().max(500, 'Máximo 500 caracteres').optional(),
   visibility: z.enum(['private', 'public']),
 })
 
