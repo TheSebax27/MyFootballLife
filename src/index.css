@@ -5,6 +5,7 @@
 
 /* MyFootballLife — Verde césped oscuro. App is always dark. */
 :root {
+  color-scheme: dark;
   --radius: 0.625rem;
   --background: oklch(0.16 0.015 160);
   --foreground: oklch(0.96 0.005 150);

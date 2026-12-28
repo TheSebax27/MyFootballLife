@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { Plus, Pencil, Trash2, Loader2, Upload, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Plus, Pencil, Trash2, Loader2, Upload, X, Search } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
 import { supabase } from '@/services/supabase/client'
+import { uploadToFootballAssets } from '@/services/supabase/storage'
 import type { FootballCompetitionRow } from '@/types/database'
 
 type CompType = 'league' | 'cup' | 'international'
@@ -21,6 +25,10 @@ export function AdminCompetitionsPage() {
   const [form, setForm] = useState<FormState>(EMPTY)
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<FootballCompetitionRow | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [search, setSearch] = useState('')
+  const [filterType, setFilterType] = useState<CompType | ''>('')
   const fileRef = useRef<HTMLInputElement>(null)
 
   async function fetchCompetitions() {
@@ -40,22 +48,13 @@ export function AdminCompetitionsPage() {
     setShowForm(true)
   }
 
-  async function uploadTrophy(file: File): Promise<string> {
-    const ext = file.name.split('.').pop()
-    const path = `competitions/${Date.now()}.${ext}`
-    const { error } = await supabase.storage.from('football-assets').upload(path, file, { upsert: true })
-    if (error) throw new Error(error.message)
-    const { data } = supabase.storage.from('football-assets').getPublicUrl(path)
-    return data.publicUrl
-  }
-
   async function handleSave() {
     if (!form.name.trim()) { setError('El nombre es requerido.'); return }
     setSaving(true)
     setError(null)
     try {
       let trophy_url = editing?.trophy_url ?? null
-      if (form.trophyFile) trophy_url = await uploadTrophy(form.trophyFile)
+      if (form.trophyFile) trophy_url = await uploadToFootballAssets(form.trophyFile, 'competitions')
 
       const payload = { name: form.name.trim(), type: form.type, country: form.country || null, trophy_url }
 
@@ -67,6 +66,7 @@ export function AdminCompetitionsPage() {
         if (error) throw error
       }
       setShowForm(false)
+      toast.success(editing ? 'Competición actualizada.' : 'Competición creada.')
       fetchCompetitions()
     } catch (e: any) {
       setError(e.message ?? 'Error al guardar.')
@@ -75,11 +75,28 @@ export function AdminCompetitionsPage() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar esta competición?')) return
-    await supabase.from('football_competitions').delete().eq('id', id)
+  async function handleDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    const { error } = await supabase.from('football_competitions').delete().eq('id', deleteTarget.id)
+    setDeleting(false)
+    setDeleteTarget(null)
+    if (error) {
+      toast.error('No se pudo eliminar la competición.')
+      return
+    }
+    toast.success('Competición eliminada.')
     fetchCompetitions()
   }
+
+  const filteredCompetitions = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    return competitions.filter((c) => {
+      const matchesType = !filterType || c.type === filterType
+      const matchesSearch = !term || c.name.toLowerCase().includes(term) || Boolean(c.country?.toLowerCase().includes(term))
+      return matchesType && matchesSearch
+    })
+  }, [competitions, search, filterType])
 
   return (
     <AppShell>
@@ -108,15 +125,16 @@ export function AdminCompetitionsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label>Tipo</Label>
-                <select
-                  value={form.type}
-                  onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as CompType }))}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-                >
-                  <option value="league">Liga</option>
-                  <option value="cup">Copa</option>
-                  <option value="international">Internacional</option>
-                </select>
+                <Select value={form.type} onValueChange={(v) => setForm((f) => ({ ...f, type: v as CompType }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(TYPE_LABEL) as CompType[]).map((t) => (
+                      <SelectItem key={t} value={t}>{TYPE_LABEL[t]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-1.5">
                 <Label>País (opcional)</Label>
@@ -155,15 +173,45 @@ export function AdminCompetitionsPage() {
           </div>
         )}
 
+        {/* Search + filter by type */}
+        {competitions.length > 0 && (
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+            <div className="relative flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar competición o país..."
+                className="pl-9"
+              />
+            </div>
+            <Select value={filterType} onValueChange={(v) => setFilterType(v as CompType | '')}>
+              <SelectTrigger className="w-full sm:w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Todos los tipos</SelectItem>
+                {(Object.keys(TYPE_LABEL) as CompType[]).map((t) => (
+                  <SelectItem key={t} value={t}>{TYPE_LABEL[t]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
         {loading ? (
           <div className="flex items-center justify-center py-20"><Loader2 className="animate-spin text-primary" /></div>
         ) : competitions.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border/50 py-16 text-center">
             <p className="text-muted-foreground">No hay competiciones registradas.</p>
           </div>
+        ) : filteredCompetitions.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border/50 py-16 text-center">
+            <p className="text-muted-foreground">Sin resultados.</p>
+          </div>
         ) : (
           <div className="divide-y divide-border/30 rounded-xl border border-border/50 overflow-hidden">
-            {competitions.map((comp) => (
+            {filteredCompetitions.map((comp) => (
               <div key={comp.id} className="flex items-center gap-4 bg-card px-4 py-3 hover:bg-accent/30">
                 {comp.trophy_url ? (
                   <img src={comp.trophy_url} alt={comp.name} className="size-9 rounded object-contain bg-background p-0.5" />
@@ -180,7 +228,7 @@ export function AdminCompetitionsPage() {
                   <Button variant="ghost" size="icon" onClick={() => openEdit(comp)} className="text-muted-foreground hover:text-foreground size-8">
                     <Pencil className="size-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(comp.id)} className="text-muted-foreground hover:text-destructive size-8">
+                  <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(comp)} className="text-muted-foreground hover:text-destructive size-8">
                     <Trash2 className="size-3.5" />
                   </Button>
                 </div>
@@ -189,6 +237,15 @@ export function AdminCompetitionsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title={`¿Eliminar "${deleteTarget?.name}"?`}
+        description="Esta acción no se puede deshacer."
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </AppShell>
   )
 }

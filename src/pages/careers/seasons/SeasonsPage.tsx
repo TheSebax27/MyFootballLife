@@ -1,21 +1,13 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link } from 'react-router-dom'
 import { Plus, CalendarDays } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useCareer } from '@/hooks/useCareer'
 import { supabase } from '@/services/supabase/client'
+import { STATUS_LABEL, STATUS_VARIANT } from '@/constants/seasonLabels'
 import type { SeasonRow } from '@/types/database'
-
-const STATUS_LABEL: Record<string, string> = {
-  in_progress: 'En curso',
-  completed: 'Completada',
-}
-
-const STATUS_VARIANT: Record<string, 'success' | 'secondary'> = {
-  in_progress: 'success',
-  completed: 'secondary',
-}
 
 export function SeasonsPage() {
   const { career } = useCareer()
@@ -37,9 +29,7 @@ export function SeasonsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 

@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
-import { LogOut, LayoutDashboard, Briefcase, BarChart2, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { LogOut, LayoutDashboard, Briefcase, BarChart2, Users, Menu, X } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
@@ -14,6 +14,11 @@ export function AppShell({ children }: AppShellProps) {
   const { signOut } = useAuth()
   const { profile } = useProfile()
   const location = useLocation()
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [location.pathname])
 
   const displayName = profile?.display_name || profile?.username || '—'
   const initials = displayName.slice(0, 2).toUpperCase()
@@ -22,7 +27,7 @@ export function AppShell({ children }: AppShellProps) {
   const navLinks = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/careers', label: 'Carreras', icon: Briefcase },
-    { to: '/stats', label: 'Estadísticas', icon: BarChart2, disabled: true },
+    { to: '/stats', label: 'Estadísticas', icon: BarChart2 },
     { to: '/community', label: 'Comunidad', icon: Users, disabled: true },
   ]
 
@@ -99,8 +104,55 @@ export function AppShell({ children }: AppShellProps) {
               <LogOut className="size-4" />
               <span className="sr-only">Cerrar sesión</span>
             </Button>
+
+            {/* Mobile menu toggle */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileOpen((o) => !o)}
+              className="text-muted-foreground hover:text-foreground md:hidden"
+            >
+              {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+              <span className="sr-only">Menú</span>
+            </Button>
           </div>
         </div>
+
+        {/* Mobile nav panel */}
+        {mobileOpen && (
+          <nav className="animate-in fade-in slide-in-from-top-2 border-t border-border/60 bg-card px-4 py-2 md:hidden">
+            {navLinks.map(({ to, label, icon: Icon, disabled }) => {
+              const active = !disabled && (
+                to === '/dashboard'
+                  ? location.pathname === '/dashboard'
+                  : location.pathname.startsWith(to)
+              )
+              return (
+                <Link
+                  key={to}
+                  to={disabled ? '#' : to}
+                  onClick={disabled ? (e) => e.preventDefault() : undefined}
+                  className={cn(
+                    'flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+                    active
+                      ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
+                      : disabled
+                      ? 'cursor-default text-muted-foreground/40'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                  )}
+                >
+                  <Icon className="size-4" />
+                  {label}
+                  {disabled && (
+                    <span className="ml-auto rounded bg-muted px-1 py-0.5 text-[10px] font-medium text-muted-foreground/60">
+                      Soon
+                    </span>
+                  )}
+                </Link>
+              )
+            })}
+          </nav>
+        )}
       </header>
 
       <main className="flex-1">{children}</main>

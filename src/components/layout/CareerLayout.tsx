@@ -52,8 +52,14 @@ function CareerIconNav({ id }: { id: string }) {
               )
             }
           >
-            <Home className="size-4 text-muted-foreground" />
-            <span className="text-[10px] font-semibold text-muted-foreground">Inicio</span>
+            {({ isActive }) => (
+              <>
+                <Home className={cn('size-4', isActive ? 'text-foreground' : 'text-muted-foreground')} />
+                <span className={cn('text-[10px] font-semibold', isActive ? 'text-foreground' : 'text-muted-foreground')}>
+                  Inicio
+                </span>
+              </>
+            )}
           </NavLink>
 
           {sections.map(({ label, path, icon: Icon, color }) => (
@@ -67,8 +73,14 @@ function CareerIconNav({ id }: { id: string }) {
                 )
               }
             >
-              <Icon className={cn('size-4', color)} />
-              <span className="text-[10px] font-semibold text-muted-foreground">{label}</span>
+              {({ isActive }) => (
+                <>
+                  <Icon className={cn('size-4', color)} />
+                  <span className={cn('text-[10px] font-semibold', isActive ? 'text-foreground' : 'text-muted-foreground')}>
+                    {label}
+                  </span>
+                </>
+              )}
             </NavLink>
           ))}
         </div>

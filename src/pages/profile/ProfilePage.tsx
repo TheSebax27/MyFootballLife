@@ -1,23 +1,28 @@
 import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, CheckCircle2, Camera } from 'lucide-react'
+import { Loader2, Camera } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { PasswordInput } from '@/components/ui/password-input'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
 import { supabase } from '@/services/supabase/client'
 import { profileEditSchema, type ProfileEditValues } from '@/schemas/profile'
+import { changePasswordSchema, type ChangePasswordFormValues } from '@/schemas/auth'
 import { cn } from '@/utils/cn'
 
 export function ProfilePage() {
   const { user } = useAuth()
   const { profile, refreshProfile } = useProfile()
+  const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
-  const [saved, setSaved] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -38,6 +43,58 @@ export function ProfilePage() {
   })
 
   const visibility = watch('visibility')
+
+  const [signOutAllOpen, setSignOutAllOpen] = useState(false)
+  const [signingOutAll, setSigningOutAll] = useState(false)
+
+  const {
+    register: registerPassword,
+    handleSubmit: handleSubmitPassword,
+    reset: resetPasswordForm,
+    formState: { errors: passwordErrors, isSubmitting: isChangingPassword },
+  } = useForm<ChangePasswordFormValues>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: { password: '', confirmPassword: '' },
+  })
+
+  async function onChangePassword(values: ChangePasswordFormValues) {
+    const { error } = await supabase.auth.updateUser({ password: values.password })
+    if (error) {
+      toast.error('No se pudo actualizar la contraseña. Intenta nuevamente.')
+      return
+    }
+    resetPasswordForm()
+    toast.success('Contraseña actualizada.')
+  }
+
+  async function handleSignOutEverywhere() {
+    setSigningOutAll(true)
+    const { error } = await supabase.auth.signOut({ scope: 'global' })
+    setSigningOutAll(false)
+    setSignOutAllOpen(false)
+    if (error) {
+      toast.error('No se pudo cerrar sesión en todos los dispositivos.')
+      return
+    }
+    toast.success('Sesión cerrada en todos los dispositivos.')
+  }
+
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false)
+  const [deleteConfirmText, setDeleteConfirmText] = useState('')
+  const [deletingAccount, setDeletingAccount] = useState(false)
+
+  async function handleDeleteAccount() {
+    setDeletingAccount(true)
+    const { error } = await supabase.functions.invoke('delete-account')
+    if (error) {
+      setDeletingAccount(false)
+      toast.error('No se pudo eliminar la cuenta. Intenta nuevamente o contacta soporte.')
+      return
+    }
+    toast.success('Cuenta eliminada.')
+    await supabase.auth.signOut()
+    navigate('/login', { replace: true })
+  }
 
   const displayName = profile?.display_name || profile?.username || user?.email?.split('@')[0] || '?'
   const initials = displayName.slice(0, 2).toUpperCase()
@@ -68,8 +125,9 @@ export function ProfilePage() {
 
       await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id)
       await refreshProfile()
+      toast.success('Foto de perfil actualizada.')
     } catch {
-      setServerError('No se pudo subir la foto. Verifica que el bucket "avatars" existe en Supabase Storage.')
+      toast.error('No se pudo subir la foto. Verifica que el bucket "avatars" existe en Supabase Storage.')
     } finally {
       setAvatarUploading(false)
     }
@@ -78,7 +136,6 @@ export function ProfilePage() {
   async function onSubmit(values: ProfileEditValues) {
     if (!user) return
     setServerError(null)
-    setSaved(false)
 
     const { error } = await supabase
       .from('profiles')
@@ -100,7 +157,7 @@ export function ProfilePage() {
     }
 
     await refreshProfile()
-    setSaved(true)
+    toast.success('Perfil guardado correctamente.')
   }
 
   return (
@@ -240,18 +297,121 @@ export function ProfilePage() {
             </p>
           )}
 
-          {saved && (
-            <p className="flex items-center gap-2 text-sm text-primary">
-              <CheckCircle2 className="size-4" /> Perfil guardado correctamente.
-            </p>
-          )}
-
           <Button type="submit" disabled={isSubmitting || !isDirty}>
             {isSubmitting && <Loader2 className="animate-spin" />}
             Guardar cambios
           </Button>
         </form>
+
+        {/* Seguridad */}
+        <div className="mt-10 border-t pt-8">
+          <h2 className="text-lg font-semibold">Seguridad</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Cambia tu contraseña o cierra tu sesión en otros dispositivos.</p>
+
+          <form onSubmit={handleSubmitPassword(onChangePassword)} noValidate className="mt-5 space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="new-password">Nueva contraseña</Label>
+              <PasswordInput
+                id="new-password"
+                autoComplete="new-password"
+                placeholder="Mínimo 8 caracteres"
+                aria-invalid={!!passwordErrors.password}
+                {...registerPassword('password')}
+              />
+              {passwordErrors.password && (
+                <p className="text-xs text-destructive">{passwordErrors.password.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="confirm-new-password">Confirmar contraseña</Label>
+              <PasswordInput
+                id="confirm-new-password"
+                autoComplete="new-password"
+                placeholder="Repite la contraseña"
+                aria-invalid={!!passwordErrors.confirmPassword}
+                {...registerPassword('confirmPassword')}
+              />
+              {passwordErrors.confirmPassword && (
+                <p className="text-xs text-destructive">{passwordErrors.confirmPassword.message}</p>
+              )}
+            </div>
+
+            <Button type="submit" variant="outline" disabled={isChangingPassword}>
+              {isChangingPassword && <Loader2 className="animate-spin" />}
+              Actualizar contraseña
+            </Button>
+          </form>
+
+          <div className="mt-6 flex items-center justify-between gap-4 rounded-lg border border-border/60 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium">Cerrar sesión en todos los dispositivos</p>
+              <p className="text-xs text-muted-foreground">Útil si olvidaste la sesión abierta en otro equipo.</p>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={() => setSignOutAllOpen(true)}>
+              Cerrar todas
+            </Button>
+          </div>
+        </div>
+
+        {/* Zona de peligro */}
+        <div className="mt-8 border-t pt-8">
+          <h2 className="text-lg font-semibold text-destructive">Zona de peligro</h2>
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium">Eliminar cuenta</p>
+              <p className="text-xs text-muted-foreground">
+                Borra tu perfil, todas tus carreras y datos asociados. No se puede deshacer.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => setDeleteAccountOpen(true)}
+            >
+              Eliminar cuenta
+            </Button>
+          </div>
+        </div>
       </div>
+
+      <ConfirmDialog
+        open={signOutAllOpen}
+        variant="default"
+        title="¿Cerrar sesión en todos los dispositivos?"
+        description="Tendrás que volver a iniciar sesión en cada dispositivo donde estés conectado, incluido este."
+        confirmLabel="Sí, cerrar todas"
+        loading={signingOutAll}
+        onConfirm={handleSignOutEverywhere}
+        onCancel={() => setSignOutAllOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={deleteAccountOpen}
+        title="¿Eliminar tu cuenta para siempre?"
+        description="Se borrarán tu perfil, todas tus carreras, temporadas, partidos, fichajes y estadísticas. Esta acción no se puede deshacer."
+        confirmLabel="Eliminar mi cuenta"
+        loading={deletingAccount}
+        confirmDisabled={deleteConfirmText !== profile?.username}
+        onConfirm={handleDeleteAccount}
+        onCancel={() => {
+          setDeleteAccountOpen(false)
+          setDeleteConfirmText('')
+        }}
+      >
+        <Label htmlFor="delete-confirm" className="text-xs text-muted-foreground">
+          Escribe <span className="font-mono font-semibold text-foreground">{profile?.username}</span> para confirmar
+        </Label>
+        <Input
+          id="delete-confirm"
+          value={deleteConfirmText}
+          onChange={(e) => setDeleteConfirmText(e.target.value)}
+          autoComplete="off"
+          className="mt-1.5"
+        />
+      </ConfirmDialog>
     </AppShell>
   )
 }

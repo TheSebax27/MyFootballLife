@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link } from 'react-router-dom'
 import { Plus, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { useCareer } from '@/hooks/useCareer'
 import { supabase } from '@/services/supabase/client'
 import type { PlayerAwardRow, SeasonRow } from '@/types/database'
@@ -37,9 +39,7 @@ export function PlayerAwardsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -56,18 +56,19 @@ export function PlayerAwardsPage() {
         </div>
         <div className="flex items-center gap-2">
           {seasons.length > 0 && (
-            <select
-              value={filterSeason}
-              onChange={(e) => setFilterSeason(e.target.value)}
-              className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-            >
-              <option value="all">Todas las temporadas</option>
-              {seasons.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <Select value={filterSeason} onValueChange={setFilterSeason}>
+              <SelectTrigger className="h-8 w-auto text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas las temporadas</SelectItem>
+                {seasons.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
           <Button asChild size="sm">
             <Link to={`/careers/${career.id}/player-awards/new`}>

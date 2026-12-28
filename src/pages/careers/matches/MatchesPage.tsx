@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link } from 'react-router-dom'
 import { Plus, Search, Swords } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { Pagination } from '@/components/shared/Pagination'
 import { useCareer } from '@/hooks/useCareer'
+import { usePagination } from '@/hooks/usePagination'
 import { supabase } from '@/services/supabase/client'
+import { RESULT_VARIANT, RESULT_LABEL_SHORT } from '@/constants/matchLabels'
 import type { MatchRow, SeasonRow } from '@/types/database'
 
-const RESULT_VARIANT: Record<string, 'success' | 'destructive' | 'secondary'> = {
-  W: 'success',
-  L: 'destructive',
-  D: 'secondary',
-}
-const RESULT_LABEL: Record<string, string> = { W: 'V', L: 'D', D: 'E' }
+const PAGE_SIZE = 20
 
 export function MatchesPage() {
   const { career } = useCareer()
@@ -54,11 +54,11 @@ export function MatchesPage() {
     return true
   })
 
+  const { page, pageCount, paginated, setPage } = usePagination(filtered, PAGE_SIZE, `${filterSeason}|${search}`)
+
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -84,18 +84,19 @@ export function MatchesPage() {
             />
           </div>
           {seasons.length > 0 && (
-            <select
-              value={filterSeason}
-              onChange={(e) => setFilterSeason(e.target.value)}
-              className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-            >
-              <option value="all">Todas las temporadas</option>
-              {seasons.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <Select value={filterSeason} onValueChange={setFilterSeason}>
+              <SelectTrigger className="h-8 w-auto text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas las temporadas</SelectItem>
+                {seasons.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
           <Button asChild size="sm">
             <Link to={`/careers/${career.id}/matches/new`}>
@@ -122,7 +123,7 @@ export function MatchesPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {filtered.map((match) => {
+          {paginated.map((match) => {
             const season = seasons.find((s) => s.id === match.season_id)
             return (
               <Link
@@ -135,7 +136,7 @@ export function MatchesPage() {
                   variant={RESULT_VARIANT[match.result] ?? 'secondary'}
                   className="w-8 justify-center text-base font-bold"
                 >
-                  {RESULT_LABEL[match.result] ?? match.result}
+                  {RESULT_LABEL_SHORT[match.result] ?? match.result}
                 </Badge>
 
                 {/* Score */}
@@ -174,6 +175,8 @@ export function MatchesPage() {
           })}
         </div>
       )}
+
+      <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
     </div>
   )
 }

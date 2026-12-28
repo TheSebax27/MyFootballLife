@@ -10,8 +10,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { useCareer } from '@/hooks/useCareer'
 import { useAuth } from '@/hooks/useAuth'
 import { useCurrentClub } from '@/hooks/useCurrentClub'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { supabase } from '@/services/supabase/client'
 import { seasonSchema, type SeasonFormValues } from '@/schemas/season'
+import { CatalogSelect } from '@/components/shared/CatalogSelect'
 
 function buildLabel(startYear: string): string {
   const year = parseInt(startYear, 10)
@@ -24,6 +26,7 @@ export function NewSeasonPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const currentClub = useCurrentClub(career.id, career.club_name)
+  const { clubs } = useFootballCatalog()
   const [serverError, setServerError] = useState<string | null>(null)
 
   const {
@@ -39,6 +42,7 @@ export function NewSeasonPage() {
 
   const startYear = watch('start_year')
   const label = watch('label')
+  const clubName = watch('club_name')
 
   useEffect(() => {
     if (currentClub) setValue('club_name', currentClub, { shouldValidate: false })
@@ -123,18 +127,16 @@ export function NewSeasonPage() {
         </div>
 
         {/* Club name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="club_name">Club (opcional)</Label>
-          <Input
-            id="club_name"
-            placeholder="Nombre del club esta temporada"
-            aria-invalid={!!errors.club_name}
-            {...register('club_name')}
-          />
-          {errors.club_name && (
-            <p className="text-sm text-destructive">{errors.club_name.message}</p>
-          )}
-        </div>
+        <CatalogSelect
+          label="Club"
+          htmlFor="club_name"
+          optional
+          value={clubName ?? ''}
+          onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
+          options={clubs.map((c) => ({ id: c.id, name: c.name }))}
+          placeholder="Selecciona un club"
+          error={errors.club_name?.message}
+        />
 
         {/* Formation */}
         <div className="space-y-1.5">
@@ -197,7 +199,9 @@ export function NewSeasonPage() {
           )}
         </div>
 
-        {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+        {serverError && (
+        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
+      )}
 
         <div className="flex gap-3 pt-2">
           <Button type="submit" disabled={isSubmitting}>

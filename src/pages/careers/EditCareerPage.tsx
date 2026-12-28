@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
+import { PageSpinner } from '@/components/ui/spinner'
 import { CareerForm } from './_CareerForm'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/services/supabase/client'
@@ -65,9 +66,7 @@ export function EditCareerPage() {
   if (loading) {
     return (
       <AppShell>
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
+        <PageSpinner className="min-h-[60vh]" />
       </AppShell>
     )
   }

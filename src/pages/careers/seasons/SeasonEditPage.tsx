@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,8 +9,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useCareer } from '@/hooks/useCareer'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { supabase } from '@/services/supabase/client'
 import { seasonSchema, type SeasonFormValues } from '@/schemas/season'
+import { CatalogSelect } from '@/components/shared/CatalogSelect'
 import type { SeasonRow } from '@/types/database'
 
 export function SeasonEditPage() {
@@ -19,16 +22,20 @@ export function SeasonEditPage() {
   const [season, setSeason] = useState<SeasonRow | null>(null)
   const [loading, setLoading] = useState(true)
   const [serverError, setServerError] = useState<string | null>(null)
+  const { clubs } = useFootballCatalog()
 
   const {
     register,
     handleSubmit,
     watch,
+    setValue,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<SeasonFormValues>({
     resolver: zodResolver(seasonSchema),
   })
+
+  const clubName = watch('club_name')
 
   useEffect(() => {
     if (!seasonId) return
@@ -80,9 +87,7 @@ export function SeasonEditPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -134,18 +139,16 @@ export function SeasonEditPage() {
         </div>
 
         {/* Club name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="club_name">Club (opcional)</Label>
-          <Input
-            id="club_name"
-            placeholder="Nombre del club esta temporada"
-            aria-invalid={!!errors.club_name}
-            {...register('club_name')}
-          />
-          {errors.club_name && (
-            <p className="text-sm text-destructive">{errors.club_name.message}</p>
-          )}
-        </div>
+        <CatalogSelect
+          label="Club"
+          htmlFor="club_name"
+          optional
+          value={clubName ?? ''}
+          onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
+          options={clubs.map((c) => ({ id: c.id, name: c.name }))}
+          placeholder="Selecciona un club"
+          error={errors.club_name?.message}
+        />
 
         {/* Formation */}
         <div className="space-y-1.5">
@@ -208,7 +211,9 @@ export function SeasonEditPage() {
           )}
         </div>
 
-        {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+        {serverError && (
+        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
+      )}
 
         <div className="flex gap-3 pt-2">
           <Button type="submit" disabled={isSubmitting}>

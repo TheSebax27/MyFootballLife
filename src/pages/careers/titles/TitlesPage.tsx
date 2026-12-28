@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Trophy } from 'lucide-react'
 import { useCareer } from '@/hooks/useCareer'
@@ -50,9 +51,7 @@ export function TitlesPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -81,7 +80,7 @@ export function TitlesPage() {
       )}
 
       <div className={isPlayer && titles.length > 0 ? 'flex-1 overflow-y-auto' : ''}>
-      <div className="mx-auto max-w-4xl px-4 py-8">
+      <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Títulos</h1>
@@ -109,9 +108,9 @@ export function TitlesPage() {
       </div>
 
       {titles.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-12 text-center">
-          <Trophy className="mx-auto mb-3 size-10 text-muted-foreground/40" />
-          <p className="text-muted-foreground">
+        <div className="rounded-xl border border-dashed py-16 text-center">
+          <Trophy className="mx-auto size-10 text-muted-foreground/40" />
+          <p className="mt-3 text-muted-foreground">
             {filter === 'all' ? 'Todavía no has ganado ningún título.' : 'Sin títulos en esta temporada.'}
           </p>
           <Button variant="outline" className="mt-4" asChild>

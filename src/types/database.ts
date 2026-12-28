@@ -45,6 +45,7 @@ export type FootballClubRow = Timestamps & {
   name: string
   league_id: string | null
   badge_url: string | null
+  home_stadium_id: string | null
 }
 export type FootballCompetitionRow = Timestamps & {
   id: string
@@ -52,6 +53,20 @@ export type FootballCompetitionRow = Timestamps & {
   type: 'league' | 'cup' | 'international'
   country: string | null
   trophy_url: string | null
+}
+export type StadiumRow = Timestamps & {
+  id: string
+  name: string
+  city: string | null
+  country: string | null
+  capacity: number | null
+  image_url: string | null
+}
+export type NationalTeamRow = Timestamps & {
+  id: string
+  name: string
+  confederation: string | null
+  flag_url: string | null
 }
 export type GameRow = { id: string; slug: string; name: string; publisher: string | null; created_at: string }
 export type ClubRow = Timestamps & {
@@ -159,6 +174,8 @@ export type Database = {
       leagues: TableDef<FootballLeagueRow, 'name' | 'country'>
       football_clubs: TableDef<FootballClubRow, 'name'>
       football_competitions: TableDef<FootballCompetitionRow, 'name'>
+      stadiums: TableDef<StadiumRow, 'name'>
+      national_teams: TableDef<NationalTeamRow, 'name'>
       careers: TableDef<CareerRow, 'game_id' | 'name'>
       seasons: TableDef<SeasonRow, 'career_id' | 'start_year' | 'label'>
       career_squads: TableDef<CareerSquadRow, 'career_id' | 'season_id' | 'player_name'>

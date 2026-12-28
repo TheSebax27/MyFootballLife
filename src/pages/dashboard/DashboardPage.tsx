@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Plus, Briefcase, Trophy, TrendingUp, Gamepad2,
-  ChevronRight, Clock, Shield, User, Play,
-  MoreHorizontal, Zap, Calendar, CheckCircle, XCircle, Target, Square,
+  ChevronRight, Clock, Shield, User, Play, Pencil,
+  MoreHorizontal, Zap, Calendar, CheckCircle, XCircle, Target, Square, Trash2,
 } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
 import { useGames } from '@/hooks/useGames'
@@ -14,7 +16,8 @@ import { supabase } from '@/services/supabase/client'
 import { cn } from '@/utils/cn'
 import type { CareerRow, SeasonRow } from '@/types/database'
 
-type Stats = { careers: number; titles: number }
+type Stats = { careers: number; titles: number; matches: number; wins: number }
+type CareerStats = { matches: number; wins: number; losses: number; goals: number; yellowCards: number }
 
 function timeAgo(dateStr: string) {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -32,10 +35,14 @@ export function DashboardPage() {
   const { user } = useAuth()
   const { profile } = useProfile()
   const games = useGames()
-  const [stats, setStats] = useState<Stats>({ careers: 0, titles: 0 })
+  const [stats, setStats] = useState<Stats>({ careers: 0, titles: 0, matches: 0, wins: 0 })
   const [recentCareers, setRecentCareers] = useState<CareerRow[]>([])
   const [currentSeasons, setCurrentSeasons] = useState<Record<string, SeasonRow>>({})
+  const [careerStats, setCareerStats] = useState<Record<string, CareerStats>>({})
   const [loading, setLoading] = useState(true)
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<CareerRow | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const greeting = profile?.display_name || profile?.username || 'Entrenador'
   const hour = new Date().getHours()
@@ -77,18 +84,65 @@ export function DashboardPage() {
         }
       }
 
-      setStats({ careers: careersCount ?? 0, titles: titlesCount })
+      // Match/goal stats — global totals (every career) + breakdown for the recent cards
+      const { data: allIdRows } = await supabase.from('careers').select('id').eq('owner_id', user!.id)
+      const allIds = (allIdRows ?? []).map((r) => r.id)
+
+      let totalMatches = 0
+      let totalWins = 0
+      const perCareer: Record<string, CareerStats> = {}
+
+      if (allIds.length > 0) {
+        const [{ data: matchRows }, { data: eventRows }] = await Promise.all([
+          supabase.from('matches').select('career_id, result').in('career_id', allIds),
+          supabase.from('match_events').select('career_id, event_type').in('career_id', allIds).in('event_type', ['goal', 'yellow_card']),
+        ])
+
+        for (const m of matchRows ?? []) {
+          totalMatches += 1
+          if (m.result === 'W') totalWins += 1
+          const c = perCareer[m.career_id] ?? { matches: 0, wins: 0, losses: 0, goals: 0, yellowCards: 0 }
+          c.matches += 1
+          if (m.result === 'W') c.wins += 1
+          if (m.result === 'L') c.losses += 1
+          perCareer[m.career_id] = c
+        }
+        for (const e of eventRows ?? []) {
+          const c = perCareer[e.career_id] ?? { matches: 0, wins: 0, losses: 0, goals: 0, yellowCards: 0 }
+          if (e.event_type === 'goal') c.goals += 1
+          if (e.event_type === 'yellow_card') c.yellowCards += 1
+          perCareer[e.career_id] = c
+        }
+      }
+
+      setStats({ careers: careersCount ?? 0, titles: titlesCount, matches: totalMatches, wins: totalWins })
       setRecentCareers(careerRows ?? [])
       setCurrentSeasons(seasonMap)
+      setCareerStats(perCareer)
       setLoading(false)
     }
     load()
   }, [user?.id])
 
+  async function handleDeleteCareer() {
+    if (!deleteTarget || !user) return
+    setDeleting(true)
+    const { error } = await supabase.from('careers').delete().eq('id', deleteTarget.id).eq('owner_id', user.id)
+    setDeleting(false)
+    setDeleteTarget(null)
+    if (error) {
+      toast.error('No se pudo eliminar la carrera.')
+      return
+    }
+    toast.success('Carrera eliminada.')
+    setRecentCareers((prev) => prev.filter((c) => c.id !== deleteTarget.id))
+    setStats((prev) => ({ ...prev, careers: Math.max(0, prev.careers - 1) }))
+  }
+
   const statCards = [
     { label: 'Carreras', value: stats.careers, icon: Briefcase, color: 'text-primary' },
-    { label: 'Partidos', value: 0, icon: Gamepad2, color: 'text-blue-400' },
-    { label: 'Victorias', value: 0, icon: TrendingUp, color: 'text-emerald-400' },
+    { label: 'Partidos', value: stats.matches, icon: Gamepad2, color: 'text-blue-400' },
+    { label: 'Victorias', value: stats.wins, icon: TrendingUp, color: 'text-emerald-400' },
     { label: 'Títulos', value: stats.titles, icon: Trophy, color: 'text-yellow-400' },
   ]
 
@@ -139,7 +193,7 @@ export function DashboardPage() {
                     {label}
                   </p>
                   <p className={cn('text-2xl font-bold tabular-nums', color)}>
-                    {loading && label !== 'Partidos' && label !== 'Victorias' ? '—' : value}
+                    {loading ? '—' : value}
                   </p>
                 </div>
               </div>
@@ -164,7 +218,9 @@ export function DashboardPage() {
 
           {recentCareers.length > 0 ? (
             <div className="mb-6 grid gap-3 sm:grid-cols-2">
-              {recentCareers.map((career) => (
+              {recentCareers.map((career) => {
+                const cStats = careerStats[career.id] ?? { matches: 0, wins: 0, losses: 0, goals: 0, yellowCards: 0 }
+                return (
                 <div
                   key={career.id}
                   className="overflow-hidden rounded-xl border border-border/50 bg-card"
@@ -228,7 +284,7 @@ export function DashboardPage() {
                         <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                           <Gamepad2 className="size-3" /> Partidos
                         </span>
-                        <span className="text-sm font-bold">0</span>
+                        <span className="text-sm font-bold">{cStats.matches}</span>
                       </div>
                       <div className="mx-1 w-px self-stretch bg-border/40" />
                       {career.mode === 'manager' ? (
@@ -237,14 +293,14 @@ export function DashboardPage() {
                             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                               <CheckCircle className="size-3" /> Victorias
                             </span>
-                            <span className="text-sm font-bold text-emerald-400">0</span>
+                            <span className="text-sm font-bold text-emerald-400">{cStats.wins}</span>
                           </div>
                           <div className="mx-1 w-px self-stretch bg-border/40" />
                           <div className="flex flex-1 flex-col items-center gap-0.5">
                             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                               <XCircle className="size-3" /> Derrotas
                             </span>
-                            <span className="text-sm font-bold text-red-400">0</span>
+                            <span className="text-sm font-bold text-red-400">{cStats.losses}</span>
                           </div>
                         </>
                       ) : (
@@ -253,14 +309,14 @@ export function DashboardPage() {
                             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                               <Target className="size-3" /> Goles
                             </span>
-                            <span className="text-sm font-bold text-primary">0</span>
+                            <span className="text-sm font-bold text-primary">{cStats.goals}</span>
                           </div>
                           <div className="mx-1 w-px self-stretch bg-border/40" />
                           <div className="flex flex-1 flex-col items-center gap-0.5">
                             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                               <Square className="size-3 fill-yellow-400 text-yellow-400" /> Tarjetas
                             </span>
-                            <span className="text-sm font-bold text-yellow-400">0</span>
+                            <span className="text-sm font-bold text-yellow-400">{cStats.yellowCards}</span>
                           </div>
                         </>
                       )}
@@ -279,16 +335,40 @@ export function DashboardPage() {
                         Continuar carrera
                       </Link>
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
-                    >
-                      <MoreHorizontal className="size-4" />
-                    </Button>
+                    <div className="relative z-20 shrink-0">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-muted-foreground hover:text-foreground"
+                        onClick={() => setOpenMenuId((id) => (id === career.id ? null : career.id))}
+                      >
+                        <MoreHorizontal className="size-4" />
+                      </Button>
+                      {openMenuId === career.id && (
+                        <div className="animate-in fade-in zoom-in-95 absolute right-0 bottom-full z-20 mb-1 w-36 overflow-hidden rounded-lg border border-border/60 bg-card shadow-lg">
+                          <Link
+                            to={`/careers/${career.id}/edit`}
+                            onClick={() => setOpenMenuId(null)}
+                            className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-foreground hover:bg-accent"
+                          >
+                            <Pencil className="size-3.5" /> Editar
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null)
+                              setDeleteTarget(career)
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="size-3.5" /> Eliminar
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              ))}
+              )})}
             </div>
           ) : (
             !loading && (
@@ -340,7 +420,7 @@ export function DashboardPage() {
             <div
               className="absolute inset-y-0 right-0 w-full origin-top-right"
               style={{
-                background: 'linear-gradient(to left, oklch(0.68 0.17 150 / 0.55) 0%, oklch(0.68 0.17 150 / 0.15) 50%, transparent 100%)',
+                background: 'linear-gradient(to left, color-mix(in oklch, var(--primary) 55%, transparent) 0%, color-mix(in oklch, var(--primary) 15%, transparent) 50%, transparent 100%)',
                 clipPath: 'polygon(55% 8%, 100% 0%, 100% 100%, 45% 92%)',
               }}
             />
@@ -371,6 +451,20 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {openMenuId && (
+        <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
+      )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title={`¿Eliminar "${deleteTarget?.name}"?`}
+        description="Se eliminarán todas las temporadas, partidos, fichajes y estadísticas. Esta acción no se puede deshacer."
+        confirmLabel="Sí, eliminar"
+        loading={deleting}
+        onConfirm={handleDeleteCareer}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </AppShell>
   )
 }

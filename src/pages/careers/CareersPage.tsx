@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Trophy } from 'lucide-react'
+import { Plus, Trophy, Search, X } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { PageSpinner } from '@/components/ui/spinner'
 import { useAuth } from '@/hooks/useAuth'
 import { useGames } from '@/hooks/useGames'
 import { supabase } from '@/services/supabase/client'
@@ -33,6 +36,8 @@ export function CareersPage() {
   const games = useGames()
   const [careers, setCareers] = useState<CareerWithGame[]>([])
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
 
   useEffect(() => {
     if (!user) return
@@ -47,6 +52,18 @@ export function CareersPage() {
         setLoading(false)
       })
   }, [user?.id, games])
+
+  const filteredCareers = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    return careers.filter((career) => {
+      const matchesStatus = statusFilter === 'all' || career.status === statusFilter
+      const matchesSearch =
+        !term ||
+        career.name.toLowerCase().includes(term) ||
+        Boolean(career.manager_name?.toLowerCase().includes(term))
+      return matchesStatus && matchesSearch
+    })
+  }, [careers, search, statusFilter])
 
   return (
     <AppShell>
@@ -64,10 +81,42 @@ export function CareersPage() {
           </Button>
         </div>
 
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        {!loading && careers.length > 0 && (
+          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar por nombre o DT..."
+                className="pl-9"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-full sm:w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos los estados</SelectItem>
+                <SelectItem value="active">Activa</SelectItem>
+                <SelectItem value="finished">Finalizada</SelectItem>
+                <SelectItem value="archived">Archivada</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
+        )}
+
+        {loading ? (
+          <PageSpinner className="justify-center py-20" />
         ) : careers.length === 0 ? (
           <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed py-20 text-center">
             <div className="flex size-14 items-center justify-center rounded-full bg-muted">
@@ -83,9 +132,15 @@ export function CareersPage() {
               <Link to="/careers/new">Crear carrera</Link>
             </Button>
           </div>
+        ) : filteredCareers.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-20 text-center">
+            <Search className="size-6 text-muted-foreground" />
+            <p className="font-medium">Sin resultados</p>
+            <p className="text-sm text-muted-foreground">Prueba con otro nombre o estado.</p>
+          </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {careers.map((career) => (
+            {filteredCareers.map((career) => (
               <Link
                 key={career.id}
                 to={`/careers/${career.id}`}

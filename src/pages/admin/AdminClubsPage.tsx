@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { Plus, Pencil, Trash2, Loader2, Upload, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Plus, Pencil, Trash2, Loader2, Upload, X, Search } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
 import { supabase } from '@/services/supabase/client'
+import { uploadToFootballAssets } from '@/services/supabase/storage'
 import type { FootballClubRow, FootballLeagueRow } from '@/types/database'
 
 type FormState = { name: string; league_id: string; badgeFile: File | null; badgePreview: string }
@@ -20,6 +24,9 @@ export function AdminClubsPage() {
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filterLeague, setFilterLeague] = useState('')
+  const [search, setSearch] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<FootballClubRow | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   async function fetchData() {
@@ -48,22 +55,13 @@ export function AdminClubsPage() {
     setShowForm(true)
   }
 
-  async function uploadBadge(file: File): Promise<string> {
-    const ext = file.name.split('.').pop()
-    const path = `clubs/${Date.now()}.${ext}`
-    const { error } = await supabase.storage.from('football-assets').upload(path, file, { upsert: true })
-    if (error) throw new Error(error.message)
-    const { data } = supabase.storage.from('football-assets').getPublicUrl(path)
-    return data.publicUrl
-  }
-
   async function handleSave() {
     if (!form.name.trim()) { setError('El nombre es requerido.'); return }
     setSaving(true)
     setError(null)
     try {
       let badge_url = editing?.badge_url ?? null
-      if (form.badgeFile) badge_url = await uploadBadge(form.badgeFile)
+      if (form.badgeFile) badge_url = await uploadToFootballAssets(form.badgeFile, 'clubs')
 
       const payload = {
         name: form.name.trim(),
@@ -79,6 +77,7 @@ export function AdminClubsPage() {
         if (error) throw error
       }
       setShowForm(false)
+      toast.success(editing ? 'Club actualizado.' : 'Club creado.')
       fetchData()
     } catch (e: any) {
       setError(e.message ?? 'Error al guardar.')
@@ -87,15 +86,28 @@ export function AdminClubsPage() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este club?')) return
-    await supabase.from('football_clubs').delete().eq('id', id)
+  async function handleDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    const { error } = await supabase.from('football_clubs').delete().eq('id', deleteTarget.id)
+    setDeleting(false)
+    setDeleteTarget(null)
+    if (error) {
+      toast.error('No se pudo eliminar el club.')
+      return
+    }
+    toast.success('Club eliminado.')
     fetchData()
   }
 
-  const filteredClubs = filterLeague
-    ? clubs.filter((c) => c.league_id === filterLeague)
-    : clubs
+  const filteredClubs = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    return clubs.filter((c) => {
+      const matchesLeague = !filterLeague || c.league_id === filterLeague
+      const matchesSearch = !term || c.name.toLowerCase().includes(term)
+      return matchesLeague && matchesSearch
+    })
+  }, [clubs, filterLeague, search])
 
   return (
     <AppShell>
@@ -127,16 +139,17 @@ export function AdminClubsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label>Liga</Label>
-                <select
-                  value={form.league_id}
-                  onChange={(e) => setForm((f) => ({ ...f, league_id: e.target.value }))}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-                >
-                  <option value="">Sin liga asignada</option>
-                  {leagues.map((l) => (
-                    <option key={l.id} value={l.id}>{l.name} ({l.country})</option>
-                  ))}
-                </select>
+                <Select value={form.league_id} onValueChange={(v) => setForm((f) => ({ ...f, league_id: v }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Sin liga asignada</SelectItem>
+                    {leagues.map((l) => (
+                      <SelectItem key={l.id} value={l.id}>{l.name} ({l.country})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -175,26 +188,42 @@ export function AdminClubsPage() {
           </div>
         )}
 
-        {/* Filter by league */}
-        <div className="mb-4">
-          <select
-            value={filterLeague}
-            onChange={(e) => setFilterLeague(e.target.value)}
-            className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-          >
-            <option value="">Todas las ligas</option>
-            {leagues.map((l) => (
-              <option key={l.id} value={l.id}>{l.name}</option>
-            ))}
-          </select>
+        {/* Search + filter by league */}
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar club..."
+              className="pl-9"
+            />
+          </div>
+          <div className="w-full sm:w-64">
+            <Select value={filterLeague} onValueChange={setFilterLeague}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Todas las ligas</SelectItem>
+                {leagues.map((l) => (
+                  <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {/* List */}
         {loading ? (
           <div className="flex items-center justify-center py-20"><Loader2 className="animate-spin text-primary" /></div>
-        ) : filteredClubs.length === 0 ? (
+        ) : clubs.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border/50 py-16 text-center">
             <p className="text-muted-foreground">No hay clubes registrados.</p>
+          </div>
+        ) : filteredClubs.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border/50 py-16 text-center">
+            <p className="text-muted-foreground">Sin resultados.</p>
           </div>
         ) : (
           <div className="divide-y divide-border/30 rounded-xl border border-border/50 overflow-hidden">
@@ -213,7 +242,7 @@ export function AdminClubsPage() {
                   <Button variant="ghost" size="icon" onClick={() => openEdit(club)} className="text-muted-foreground hover:text-foreground size-8">
                     <Pencil className="size-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(club.id)} className="text-muted-foreground hover:text-destructive size-8">
+                  <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(club)} className="text-muted-foreground hover:text-destructive size-8">
                     <Trash2 className="size-3.5" />
                   </Button>
                 </div>
@@ -222,6 +251,15 @@ export function AdminClubsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title={`¿Eliminar "${deleteTarget?.name}"?`}
+        description="Esta acción no se puede deshacer."
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </AppShell>
   )
 }

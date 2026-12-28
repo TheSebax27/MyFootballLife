@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { useCareer } from '@/hooks/useCareer'
 import { supabase } from '@/services/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
 
 interface SquadRow {
   id: string
@@ -60,15 +63,19 @@ export function SquadPlayerDetailPage() {
   async function handleDelete() {
     if (!squadId) return
     setDeleting(true)
-    await supabase.from('career_squads').delete().eq('id', squadId).eq('career_id', career.id)
+    const { error } = await supabase.from('career_squads').delete().eq('id', squadId).eq('career_id', career.id)
+    if (error) {
+      setDeleting(false)
+      toast.error('No se pudo eliminar al jugador.')
+      return
+    }
+    toast.success('Jugador eliminado de la plantilla.')
     navigate(`/careers/${career.id}/squad`, { replace: true })
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -165,20 +172,15 @@ export function SquadPlayerDetailPage() {
         </div>
       </div>
 
-      {/* Delete confirm */}
-      {confirmDelete && (
-        <div className="mt-6 rounded-xl border border-destructive/50 bg-destructive/10 p-4">
-          <p className="mb-3 text-sm">¿Eliminar a <strong>{player.player_name}</strong> de la plantilla?</p>
-          <div className="flex gap-2">
-            <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleting}>
-              {deleting ? 'Eliminando…' : 'Sí, eliminar'}
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setConfirmDelete(false)}>
-              Cancelar
-            </Button>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={confirmDelete}
+        title={`¿Eliminar a ${player.player_name} de la plantilla?`}
+        description="Esta acción no se puede deshacer."
+        confirmLabel="Sí, eliminar"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
@@ -7,11 +7,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useGames } from '@/hooks/useGames'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { careerSchema, type CareerFormValues } from '@/schemas/career'
 import { cn } from '@/utils/cn'
 import { COUNTRIES } from '@/constants/countries'
-import { LEAGUES } from '@/constants/leagues'
-import { CLUBS } from '@/constants/clubs'
+import { CatalogSelect } from '@/components/shared/CatalogSelect'
 
 type CareerFormProps = {
   defaultValues?: Partial<CareerFormValues>
@@ -25,7 +25,7 @@ type CareerFormProps = {
 
 export function CareerForm({ defaultValues, lockedMode, hideNationalTeam, onSubmit, serverError, submitLabel, onCancel }: CareerFormProps) {
   const games = useGames()
-  const [selectedLeagueName, setSelectedLeagueName] = useState<string>('')
+  const { leagues, clubs, nationalTeams } = useFootballCatalog()
 
   const {
     register,
@@ -46,6 +46,14 @@ export function CareerForm({ defaultValues, lockedMode, hideNationalTeam, onSubm
   const visibility = watch('visibility')
   const gameId = watch('game_id')
   const position = watch('position')
+  const leagueName = watch('league_name')
+  const clubName = watch('club_name')
+  const nationalTeam = watch('national_team')
+
+  const matchedLeague = leagues.find((l) => l.name === leagueName)
+  const clubOptions = matchedLeague
+    ? clubs.filter((c) => c.league_id === matchedLeague.id)
+    : clubs
 
   // set first game as default once loaded
   useEffect(() => {
@@ -202,69 +210,46 @@ export function CareerForm({ defaultValues, lockedMode, hideNationalTeam, onSubm
       </div>
 
       {/* Liga */}
-      <div className="space-y-1.5">
-        <Label htmlFor="league_name">
-          Liga <span className="text-destructive">*</span>
-        </Label>
-        <Input
-          id="league_name"
-          list="league-list"
-          placeholder="Ej. La Liga EA Sports"
-          autoComplete="off"
-          {...register('league_name', {
-            onChange: (e) => setSelectedLeagueName(e.target.value),
-          })}
-        />
-        <datalist id="league-list">
-          {LEAGUES.map((l) => (
-            <option key={`${l.countryCode}-${l.name}`} value={l.name}>
-              {l.country}
-            </option>
-          ))}
-        </datalist>
-        {errors.league_name && <p className="text-xs text-destructive">{errors.league_name.message}</p>}
-      </div>
+      <CatalogSelect
+        label="Liga"
+        required
+        htmlFor="league_name"
+        value={leagueName ?? ''}
+        onChange={(v) => {
+          setValue('league_name', v, { shouldValidate: true })
+          setValue('club_name', '', { shouldValidate: false })
+        }}
+        options={leagues.map((l) => ({ id: l.id, name: l.name }))}
+        placeholder="Selecciona una liga"
+        error={errors.league_name?.message}
+      />
 
       {/* Club */}
-      <div className="space-y-1.5">
-        <Label htmlFor="club_name">
-          {mode === 'manager' ? 'Club que diriges' : 'Club donde juegas'}{' '}
-          <span className="text-destructive">*</span>
-        </Label>
-        <Input
-          id="club_name"
-          list="club-list"
-          placeholder="Ej. Real Madrid"
-          autoComplete="off"
-          {...register('club_name')}
-        />
-        <datalist id="club-list">
-          {CLUBS
-            .filter((c) => !selectedLeagueName || c.leagueName === selectedLeagueName)
-            .map((c) => (
-              <option key={`${c.leagueName}-${c.name}`} value={c.name} />
-            ))}
-        </datalist>
-        {errors.club_name && <p className="text-xs text-destructive">{errors.club_name.message}</p>}
-      </div>
+      <CatalogSelect
+        label={mode === 'manager' ? 'Club que diriges' : 'Club donde juegas'}
+        required
+        htmlFor="club_name"
+        value={clubName ?? ''}
+        onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
+        options={clubOptions.map((c) => ({ id: c.id, name: c.name }))}
+        placeholder="Selecciona un club"
+        error={errors.club_name?.message}
+      />
 
       {/* Selección nacional — solo en edición */}
       {!hideNationalTeam && <div className="rounded-lg border border-border/50 bg-muted/30 p-4 space-y-3">
         <p className="text-sm font-medium">
           {mode === 'manager' ? '¿También diriges una selección nacional?' : 'Llamado a la selección nacional'}
         </p>
-        <Input
-          id="national_team"
-          list="national-team-list"
-          placeholder="Ej. Colombia, Argentina, España..."
-          autoComplete="off"
-          {...register('national_team')}
+        <CatalogSelect
+          label="Selección"
+          htmlFor="national_team"
+          value={nationalTeam ?? ''}
+          onChange={(v) => setValue('national_team', v, { shouldValidate: false })}
+          options={nationalTeams.map((t) => ({ id: t.id, name: t.name }))}
+          placeholder="Selecciona una selección"
+          optional
         />
-        <datalist id="national-team-list">
-          {COUNTRIES.map((c) => (
-            <option key={c.code} value={`${c.flag} ${c.name}`} />
-          ))}
-        </datalist>
         <p className="text-xs text-muted-foreground">
           {mode === 'manager'
             ? 'Déjalo vacío si solo diriges un club.'

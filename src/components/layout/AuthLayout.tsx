@@ -16,12 +16,12 @@ export function AuthLayout({ children, title, description, image }: AuthLayoutPr
           <div
             aria-hidden
             className="pointer-events-none absolute -left-20 -top-20 size-96 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(163,230,53,0.09) 0%, transparent 70%)' }}
+            style={{ background: 'radial-gradient(circle, color-mix(in oklch, var(--primary) 9%, transparent) 0%, transparent 70%)' }}
           />
           <div
             aria-hidden
             className="pointer-events-none absolute -bottom-10 right-0 size-64 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(163,230,53,0.05) 0%, transparent 70%)' }}
+            style={{ background: 'radial-gradient(circle, color-mix(in oklch, var(--primary) 5%, transparent) 0%, transparent 70%)' }}
           />
 
           <div className="relative mx-auto w-full max-w-sm">

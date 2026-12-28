@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Users } from 'lucide-react'
 import { useCareer } from '@/hooks/useCareer'
@@ -58,9 +59,7 @@ export function SquadPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -80,7 +79,7 @@ export function SquadPage() {
   const currentSeason = seasons.find((s) => s.id === selectedSeason)
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Plantilla</h1>
@@ -107,9 +106,9 @@ export function SquadPage() {
       </div>
 
       {players.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-12 text-center">
-          <Users className="mx-auto mb-3 size-10 text-muted-foreground/40" />
-          <p className="text-muted-foreground">
+        <div className="rounded-xl border border-dashed py-16 text-center">
+          <Users className="mx-auto size-10 text-muted-foreground/40" />
+          <p className="mt-3 text-muted-foreground">
             Sin jugadores en {currentSeason?.label ?? 'esta temporada'}.
           </p>
           <Button variant="outline" className="mt-4" asChild>

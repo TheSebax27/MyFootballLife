@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Trophy, Briefcase, Star } from 'lucide-react'
+import { Trophy, Briefcase, Star, Landmark, Flag } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 
 const sections = [
   { to: '/admin/leagues', label: 'Ligas', description: 'Agrega, edita o elimina ligas y sus logos', icon: Briefcase, color: 'text-blue-400' },
   { to: '/admin/clubs', label: 'Clubes', description: 'Gestiona clubes y escudos por liga', icon: Star, color: 'text-primary' },
   { to: '/admin/competitions', label: 'Competiciones', description: 'Copas, ligas y torneos con imagen del trofeo', icon: Trophy, color: 'text-yellow-400' },
+  { to: '/admin/stadiums', label: 'Estadios', description: 'Ciudad, capacidad e imagen real', icon: Landmark, color: 'text-orange-400' },
+  { to: '/admin/national-teams', label: 'Selecciones', description: 'Selecciones nacionales con bandera/escudo', icon: Flag, color: 'text-green-400' },
 ]
 
 export function AdminPage() {

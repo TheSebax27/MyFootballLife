@@ -1,4 +1,5 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
 // ----- Sub-components (data carriers only) -----
@@ -67,23 +68,28 @@ export function Select({ value, onValueChange, children }: SelectProps) {
   })
 
   return (
-    <select
-      id={triggerId}
-      value={value}
-      onChange={(e) => onValueChange(e.target.value)}
-      className={cn(
-        'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
-        triggerClassName,
-      )}
-    >
-      {placeholder && !value && (
-        <option value="" disabled hidden>{placeholder}</option>
-      )}
-      {options.map((opt) => (
-        <option key={String(opt.value)} value={String(opt.value)}>
-          {opt.label}
-        </option>
-      ))}
-    </select>
+    <div className="relative">
+      <select
+        id={triggerId}
+        value={value}
+        onChange={(e) => onValueChange(e.target.value)}
+        className={cn(
+          'flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
+          'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
+          triggerClassName,
+        )}
+      >
+        {placeholder && !value && (
+          <option value="" disabled hidden>{placeholder}</option>
+        )}
+        {options.map((opt) => (
+          <option key={String(opt.value)} value={String(opt.value)}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+    </div>
   )
 }

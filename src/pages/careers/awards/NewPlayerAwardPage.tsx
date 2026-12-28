@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -91,18 +91,22 @@ export function NewPlayerAwardPage() {
             <Label htmlFor="season_id">
               Temporada <span className="text-destructive">*</span>
             </Label>
-            <select
-              id="season_id"
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              {...register('season_id')}
-            >
-              <option value="">Selecciona una temporada</option>
-              {seasons.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label} {s.club_name ? `— ${s.club_name}` : ''}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="season_id"
+                aria-invalid={!!errors.season_id}
+                className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm"
+                {...register('season_id')}
+              >
+                <option value="">Selecciona una temporada</option>
+                {seasons.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label} {s.club_name ? `— ${s.club_name}` : ''}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            </div>
             {errors.season_id && (
               <p className="text-sm text-destructive">{errors.season_id.message}</p>
             )}
@@ -135,7 +139,9 @@ export function NewPlayerAwardPage() {
             {errors.notes && <p className="text-sm text-destructive">{errors.notes.message}</p>}
           </div>
 
-          {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+          {serverError && (
+        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
+      )}
 
           <div className="flex gap-3 pt-2">
             <Button type="submit" disabled={isSubmitting}>

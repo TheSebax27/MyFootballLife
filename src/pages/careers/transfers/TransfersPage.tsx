@@ -1,23 +1,19 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link } from 'react-router-dom'
 import { Plus, ArrowLeftRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { Pagination } from '@/components/shared/Pagination'
 import { useCareer } from '@/hooks/useCareer'
+import { usePagination } from '@/hooks/usePagination'
 import { supabase } from '@/services/supabase/client'
 import { TRANSFER_TYPE_LABEL } from '@/schemas/transfer'
+import { TRANSFER_TYPE_VARIANT } from '@/constants/transferLabels'
 import type { TransferRow, SeasonRow } from '@/types/database'
 
-const TYPE_VARIANT: Record<string, 'success' | 'destructive' | 'secondary' | 'outline' | 'warning'> = {
-  purchase: 'success',
-  free_in: 'success',
-  loan_in: 'success',
-  youth_promotion: 'success',
-  sale: 'destructive',
-  free_out: 'destructive',
-  loan_out: 'warning',
-  retirement: 'secondary',
-}
+const PAGE_SIZE = 20
 
 export function TransfersPage() {
   const { career } = useCareer()
@@ -48,11 +44,11 @@ export function TransfersPage() {
   const filtered =
     filterSeason === 'all' ? transfers : transfers.filter((t) => t.season_id === filterSeason)
 
+  const { page, pageCount, paginated, setPage } = usePagination(filtered, PAGE_SIZE, filterSeason)
+
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -76,18 +72,19 @@ export function TransfersPage() {
         </div>
         <div className="flex items-center gap-2">
           {seasons.length > 0 && (
-            <select
-              value={filterSeason}
-              onChange={(e) => setFilterSeason(e.target.value)}
-              className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-            >
-              <option value="all">Todas las temporadas</option>
-              {seasons.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <Select value={filterSeason} onValueChange={setFilterSeason}>
+              <SelectTrigger className="h-8 w-auto text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas las temporadas</SelectItem>
+                {seasons.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
           <Button asChild size="sm">
             <Link to={`/careers/${career.id}/transfers/new`}>
@@ -112,7 +109,7 @@ export function TransfersPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {filtered.map((transfer) => {
+          {paginated.map((transfer) => {
             const season = seasons.find((s) => s.id === transfer.season_id)
             return (
               <Link
@@ -120,7 +117,7 @@ export function TransfersPage() {
                 to={`/careers/${career.id}/transfers/${transfer.id}`}
                 className="flex items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:bg-accent/50"
               >
-                <Badge variant={TYPE_VARIANT[transfer.type] ?? 'secondary'} className="shrink-0 whitespace-nowrap">
+                <Badge variant={TRANSFER_TYPE_VARIANT[transfer.type] ?? 'secondary'} className="shrink-0 whitespace-nowrap">
                   {TRANSFER_TYPE_LABEL[transfer.type] ?? transfer.type}
                 </Badge>
 
@@ -147,6 +144,8 @@ export function TransfersPage() {
           })}
         </div>
       )}
+
+      <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
     </div>
   )
 }

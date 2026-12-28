@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
+import { PageSpinner } from '@/components/ui/spinner'
 
 type ProtectedRouteProps = {
   /** Cuando es true (default), redirige a /setup-profile si el perfil no está completo. */
@@ -12,11 +13,7 @@ export function ProtectedRoute({ requireOnboarding = true }: ProtectedRouteProps
   const { profile, loading: profileLoading } = useProfile()
 
   if (authLoading || profileLoading) {
-    return (
-      <div className="flex min-h-svh items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    )
+    return <PageSpinner className="min-h-svh" />
   }
 
   if (!user) return <Navigate to="/login" replace />

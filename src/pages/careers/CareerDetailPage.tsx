@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  Pencil, Archive, Trash2, AlertTriangle,
+  Pencil, Archive, Trash2, Share2,
   CalendarDays, Gamepad2, Trophy, TrendingUp,
   ArrowLeftRight, Users, BarChart2, Star, Target, Square,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
+import { ShareCareerDialog } from '@/components/career/ShareCareerDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { useCareer } from '@/hooks/useCareer'
 import { MODE_LABEL, STATUS_VARIANT, STATUS_LABEL } from '@/contexts/CareerContext'
@@ -29,6 +32,7 @@ export function CareerDetailPage() {
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const [stats, setStats] = useState<CareerStats | null>(null)
   const [currentSeason, setCurrentSeason] = useState<SeasonRow | null>(null)
 
@@ -72,14 +76,24 @@ export function CareerDetailPage() {
   async function handleDelete() {
     if (!user) return
     setDeleting(true)
-    await supabase.from('careers').delete().eq('id', career.id).eq('owner_id', user.id)
+    const { error } = await supabase.from('careers').delete().eq('id', career.id).eq('owner_id', user.id)
+    if (error) {
+      setDeleting(false)
+      toast.error('No se pudo eliminar la carrera.')
+      return
+    }
+    toast.success('Carrera eliminada.')
     navigate('/careers', { replace: true })
   }
 
   async function handleArchive() {
     if (!user) return
     const nextStatus = career.status === 'active' ? 'finished' : 'active'
-    await supabase.from('careers').update({ status: nextStatus }).eq('id', career.id).eq('owner_id', user.id)
+    const { error } = await supabase.from('careers').update({ status: nextStatus }).eq('id', career.id).eq('owner_id', user.id)
+    if (error) {
+      toast.error('No se pudo actualizar el estado de la carrera.')
+      return
+    }
     await refreshCareer()
   }
 
@@ -140,6 +154,10 @@ export function CareerDetailPage() {
             <Archive className="size-4" />
             {career.status === 'active' ? 'Finalizar' : 'Reactivar'}
           </Button>
+          <Button variant="outline" size="sm" onClick={() => setShareOpen(true)}>
+            <Share2 className="size-4" />
+            Compartir
+          </Button>
           <Button
             variant="outline" size="sm"
             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -165,27 +183,6 @@ export function CareerDetailPage() {
           )}
         </div>
       </div>
-
-      {/* Confirm delete */}
-      {confirmDelete && (
-        <div className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
-          <div className="flex-1">
-            <p className="font-medium text-destructive">¿Eliminar esta carrera?</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Se eliminarán todas las temporadas, partidos, fichajes y estadísticas. Esta acción no se puede deshacer.
-            </p>
-            <div className="mt-3 flex gap-2">
-              <Button size="sm" variant="destructive" onClick={handleDelete} disabled={deleting}>
-                {deleting ? 'Eliminando...' : 'Sí, eliminar'}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>
-                Cancelar
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Current season banner */}
       {currentSeason && (
@@ -291,6 +288,23 @@ export function CareerDetailPage() {
         />
       </div>
 
+      <ConfirmDialog
+        open={confirmDelete}
+        title="¿Eliminar esta carrera?"
+        description="Se eliminarán todas las temporadas, partidos, fichajes y estadísticas. Esta acción no se puede deshacer."
+        confirmLabel="Sí, eliminar"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
+
+      <ShareCareerDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        career={career}
+        stats={stats}
+        clubName={currentSeason?.club_name}
+      />
     </div>
   )
 }

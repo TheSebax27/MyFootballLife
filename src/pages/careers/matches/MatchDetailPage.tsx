@@ -1,21 +1,172 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil, Trash2, AlertTriangle } from 'lucide-react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { ArrowLeft, Pencil, Trash2, Plus, Target, Zap, Square, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
 import { useCareer } from '@/hooks/useCareer'
 import { supabase } from '@/services/supabase/client'
-import type { MatchRow, SeasonRow } from '@/types/database'
+import { matchEventSchema, MATCH_EVENT_TYPES, MATCH_EVENT_TYPE_LABEL, type MatchEventFormValues } from '@/schemas/matchEvent'
+import { RESULT_VARIANT, RESULT_LABEL_LONG } from '@/constants/matchLabels'
+import type { MatchRow, SeasonRow, MatchEventRow, CareerSquadRow } from '@/types/database'
 
-const RESULT_VARIANT: Record<string, 'success' | 'destructive' | 'secondary'> = {
-  W: 'success',
-  L: 'destructive',
-  D: 'secondary',
+const EVENT_ICON: Record<string, React.ReactNode> = {
+  goal: <Target className="size-4 text-primary" />,
+  assist: <Zap className="size-4 text-blue-400" />,
+  yellow_card: <Square className="size-3 fill-yellow-400 text-yellow-400" />,
+  red_card: <Square className="size-3 fill-red-500 text-red-500" />,
 }
-const RESULT_LABEL: Record<string, string> = {
-  W: 'Victoria',
-  L: 'Derrota',
-  D: 'Empate',
+
+function MatchEventsSection({ matchId, careerId, seasonId }: { matchId: string; careerId: string; seasonId: string }) {
+  const [events, setEvents] = useState<MatchEventRow[]>([])
+  const [squad, setSquad] = useState<CareerSquadRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<MatchEventFormValues>({
+    resolver: zodResolver(matchEventSchema),
+    defaultValues: { event_type: 'goal', player_name: '' },
+  })
+
+  const eventType = watch('event_type')
+  const playerName = watch('player_name')
+
+  async function load() {
+    const [{ data: evData }, { data: squadData }] = await Promise.all([
+      supabase.from('match_events').select('*').eq('match_id', matchId).order('minute', { ascending: true, nullsFirst: false }),
+      supabase.from('career_squads').select('*').eq('season_id', seasonId).order('player_name'),
+    ])
+    setEvents(evData ?? [])
+    setSquad(squadData ?? [])
+    setLoading(false)
+  }
+
+  useEffect(() => { load() }, [matchId, seasonId])
+
+  const sortedEvents = useMemo(
+    () => [...events].sort((a, b) => (a.minute ?? 999) - (b.minute ?? 999)),
+    [events],
+  )
+
+  async function onSubmit(values: MatchEventFormValues) {
+    const { error } = await supabase.from('match_events').insert({
+      match_id: matchId,
+      career_id: careerId,
+      event_type: values.event_type,
+      player_name: values.player_name.trim(),
+      minute: values.minute ? parseInt(values.minute, 10) : null,
+    })
+    if (error) {
+      toast.error('No se pudo agregar el evento.')
+      return
+    }
+    toast.success('Evento agregado.')
+    reset({ event_type: values.event_type, player_name: '', minute: '' })
+    load()
+  }
+
+  async function handleDeleteEvent(id: string) {
+    setDeletingId(id)
+    const { error } = await supabase.from('match_events').delete().eq('id', id)
+    setDeletingId(null)
+    if (error) {
+      toast.error('No se pudo eliminar el evento.')
+      return
+    }
+    setEvents((prev) => prev.filter((e) => e.id !== id))
+    toast.success('Evento eliminado.')
+  }
+
+  return (
+    <div className="rounded-xl border bg-card p-4">
+      <p className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        Eventos del partido
+      </p>
+
+      {loading ? (
+        <PageSpinner className="min-h-[15vh]" spinnerClassName="size-6" />
+      ) : sortedEvents.length === 0 ? (
+        <p className="mb-4 text-sm text-muted-foreground">Sin eventos registrados todavía.</p>
+      ) : (
+        <ul className="mb-4 space-y-1.5">
+          {sortedEvents.map((ev) => (
+            <li key={ev.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-accent/30">
+              {EVENT_ICON[ev.event_type] ?? <Target className="size-4 text-muted-foreground" />}
+              <span className="flex-1 truncate text-sm">
+                <span className="font-medium">{ev.player_name ?? 'Jugador'}</span>
+                <span className="text-muted-foreground"> — {MATCH_EVENT_TYPE_LABEL[ev.event_type as keyof typeof MATCH_EVENT_TYPE_LABEL] ?? ev.event_type}</span>
+              </span>
+              {ev.minute != null && (
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{ev.minute}'</span>
+              )}
+              <button
+                type="button"
+                onClick={() => handleDeleteEvent(ev.id)}
+                disabled={deletingId === ev.id}
+                className="shrink-0 text-muted-foreground hover:text-destructive"
+                title="Eliminar evento"
+              >
+                {deletingId === ev.id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-wrap items-end gap-2 border-t pt-3">
+        <div className="w-36 space-y-1">
+          <Select value={eventType} onValueChange={(v) => setValue('event_type', v as MatchEventFormValues['event_type'])}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MATCH_EVENT_TYPES.map((t) => (
+                <SelectItem key={t} value={t}>{MATCH_EVENT_TYPE_LABEL[t]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="min-w-40 flex-1 space-y-1">
+          {squad.length > 0 ? (
+            <Select value={playerName} onValueChange={(v) => setValue('player_name', v)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Jugador" />
+              </SelectTrigger>
+              <SelectContent>
+                {squad.map((p) => (
+                  <SelectItem key={p.id} value={p.player_name}>{p.player_name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input placeholder="Nombre del jugador" aria-invalid={!!errors.player_name} {...register('player_name')} />
+          )}
+          {errors.player_name && <p className="text-xs text-destructive">{errors.player_name.message}</p>}
+        </div>
+        <div className="w-20 space-y-1">
+          <Input placeholder="Min." inputMode="numeric" aria-invalid={!!errors.minute} {...register('minute')} />
+          {errors.minute && <p className="text-xs text-destructive">{errors.minute.message}</p>}
+        </div>
+        <Button type="submit" size="sm" disabled={isSubmitting} className="gap-1.5">
+          {isSubmitting ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
+          Agregar
+        </Button>
+      </form>
+    </div>
+  )
 }
 
 export function MatchDetailPage() {
@@ -52,15 +203,19 @@ export function MatchDetailPage() {
   async function handleDelete() {
     if (!matchId) return
     setDeleting(true)
-    await supabase.from('matches').delete().eq('id', matchId).eq('career_id', career.id)
+    const { error } = await supabase.from('matches').delete().eq('id', matchId).eq('career_id', career.id)
+    if (error) {
+      setDeleting(false)
+      toast.error('No se pudo eliminar el partido.')
+      return
+    }
+    toast.success('Partido eliminado.')
     navigate(`/careers/${career.id}/matches`, { replace: true })
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -90,7 +245,7 @@ export function MatchDetailPage() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={RESULT_VARIANT[match.result] ?? 'secondary'}>
-              {RESULT_LABEL[match.result] ?? match.result}
+              {RESULT_LABEL_LONG[match.result] ?? match.result}
             </Badge>
             {season && <Badge variant="outline">{season.label}</Badge>}
             {match.competition_name && (
@@ -151,36 +306,29 @@ export function MatchDetailPage() {
         </div>
       </div>
 
-      {/* Confirm delete */}
-      {confirmDelete && (
-        <div className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
-          <div className="flex-1">
-            <p className="font-medium text-destructive">¿Eliminar este partido?</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Esta acción no se puede deshacer.
-            </p>
-            <div className="mt-3 flex gap-2">
-              <Button size="sm" variant="destructive" onClick={handleDelete} disabled={deleting}>
-                {deleting ? 'Eliminando...' : 'Sí, eliminar'}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>
-                Cancelar
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <div className="space-y-4">
+        <MatchEventsSection matchId={match.id} careerId={career.id} seasonId={match.season_id} />
 
-      {/* Notes */}
-      {match.notes && (
-        <div className="rounded-xl border bg-card p-4">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Notas
-          </p>
-          <p className="whitespace-pre-wrap text-sm">{match.notes}</p>
-        </div>
-      )}
+        {/* Notes */}
+        {match.notes && (
+          <div className="rounded-xl border bg-card p-4">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Notas
+            </p>
+            <p className="whitespace-pre-wrap text-sm">{match.notes}</p>
+          </div>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="¿Eliminar este partido?"
+        description="Esta acción no se puede deshacer."
+        confirmLabel="Sí, eliminar"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Pencil, Trash2, Trophy } from 'lucide-react'
 import { useCareer } from '@/hooks/useCareer'
 import { supabase } from '@/services/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
 
 interface TitleRow {
   id: string
@@ -48,15 +51,19 @@ export function TitleDetailPage() {
   async function handleDelete() {
     if (!titleId) return
     setDeleting(true)
-    await supabase.from('career_titles').delete().eq('id', titleId).eq('career_id', career.id)
+    const { error } = await supabase.from('career_titles').delete().eq('id', titleId).eq('career_id', career.id)
+    if (error) {
+      setDeleting(false)
+      toast.error('No se pudo eliminar el título.')
+      return
+    }
+    toast.success('Título eliminado.')
     navigate(`/careers/${career.id}/titles`, { replace: true })
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -80,7 +87,7 @@ export function TitleDetailPage() {
             <Trophy className="size-7 text-yellow-500" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{title.competition_name}</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{title.competition_name}</h1>
             <div className="mt-2 flex flex-wrap gap-2">
               {title.club_name && <Badge variant="secondary">{title.club_name}</Badge>}
               {seasonName && <Badge variant="outline">{seasonName}</Badge>}
@@ -107,20 +114,15 @@ export function TitleDetailPage() {
         </div>
       )}
 
-      {/* Delete confirm */}
-      {confirmDelete && (
-        <div className="mt-6 rounded-xl border border-destructive/50 bg-destructive/10 p-4">
-          <p className="mb-3 text-sm">¿Eliminar el título <strong>{title.competition_name}</strong>?</p>
-          <div className="flex gap-2">
-            <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleting}>
-              {deleting ? 'Eliminando…' : 'Sí, eliminar'}
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setConfirmDelete(false)}>
-              Cancelar
-            </Button>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={confirmDelete}
+        title={`¿Eliminar el título ${title.competition_name}?`}
+        description="Esta acción no se puede deshacer."
+        confirmLabel="Sí, eliminar"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }

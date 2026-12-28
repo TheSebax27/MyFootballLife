@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link } from 'react-router-dom'
 import {
   Trophy, Target, Shield, TrendingUp, Users, Plus, Pencil,
@@ -202,9 +203,7 @@ function PlayerStatsView({ careerId, filter, showCleanSheets }: {
 
   if (loading) {
     return (
-      <div className="flex min-h-[30vh] items-center justify-center">
-        <div className="size-7 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner className="min-h-[30vh]" spinnerClassName="size-7" />
     )
   }
 
@@ -390,9 +389,7 @@ function ManagerStatsView({ careerId, filter }: { careerId: string; filter: stri
 
   if (loading) {
     return (
-      <div className="flex min-h-[30vh] items-center justify-center">
-        <div className="size-7 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner className="min-h-[30vh]" spinnerClassName="size-7" />
     )
   }
 

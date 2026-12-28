@@ -1,23 +1,16 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil, Trash2, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
 import { useCareer } from '@/hooks/useCareer'
 import { supabase } from '@/services/supabase/client'
 import { TRANSFER_TYPE_LABEL } from '@/schemas/transfer'
+import { TRANSFER_TYPE_VARIANT } from '@/constants/transferLabels'
 import type { TransferRow, SeasonRow } from '@/types/database'
-
-const TYPE_VARIANT: Record<string, 'success' | 'destructive' | 'secondary' | 'warning'> = {
-  purchase: 'success',
-  free_in: 'success',
-  loan_in: 'success',
-  youth_promotion: 'success',
-  sale: 'destructive',
-  free_out: 'destructive',
-  loan_out: 'warning',
-  retirement: 'secondary',
-}
 
 export function TransferDetailPage() {
   const { career } = useCareer()
@@ -49,15 +42,19 @@ export function TransferDetailPage() {
   async function handleDelete() {
     if (!transferId) return
     setDeleting(true)
-    await supabase.from('transfers').delete().eq('id', transferId).eq('career_id', career.id)
+    const { error } = await supabase.from('transfers').delete().eq('id', transferId).eq('career_id', career.id)
+    if (error) {
+      setDeleting(false)
+      toast.error('No se pudo eliminar el fichaje.')
+      return
+    }
+    toast.success('Fichaje eliminado.')
     navigate(`/careers/${career.id}/transfers`, { replace: true })
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -86,12 +83,12 @@ export function TransferDetailPage() {
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={TYPE_VARIANT[transfer.type] ?? 'secondary'}>
+            <Badge variant={TRANSFER_TYPE_VARIANT[transfer.type] ?? 'secondary'}>
               {TRANSFER_TYPE_LABEL[transfer.type] ?? transfer.type}
             </Badge>
             {season && <Badge variant="outline">{season.label}</Badge>}
           </div>
-          <h2 className="text-3xl font-bold tracking-tight">{transfer.player_name}</h2>
+          <h1 className="text-3xl font-bold tracking-tight">{transfer.player_name}</h1>
           <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
             {transfer.from_club_name && <span>De: <span className="text-foreground font-medium">{transfer.from_club_name}</span></span>}
             {transfer.to_club_name && <span>A: <span className="text-foreground font-medium">{transfer.to_club_name}</span></span>}
@@ -116,23 +113,6 @@ export function TransferDetailPage() {
           </Button>
         </div>
       </div>
-
-      {/* Confirm delete */}
-      {confirmDelete && (
-        <div className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
-          <div className="flex-1">
-            <p className="font-medium text-destructive">¿Eliminar este fichaje?</p>
-            <p className="mt-1 text-sm text-muted-foreground">Esta acción no se puede deshacer.</p>
-            <div className="mt-3 flex gap-2">
-              <Button size="sm" variant="destructive" onClick={handleDelete} disabled={deleting}>
-                {deleting ? 'Eliminando...' : 'Sí, eliminar'}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>Cancelar</Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Details grid */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -173,6 +153,16 @@ export function TransferDetailPage() {
           <p className="whitespace-pre-wrap text-sm">{transfer.notes}</p>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="¿Eliminar este fichaje?"
+        description="Esta acción no se puede deshacer."
+        confirmLabel="Sí, eliminar"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }

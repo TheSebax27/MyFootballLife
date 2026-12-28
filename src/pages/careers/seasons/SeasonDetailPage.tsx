@@ -1,23 +1,17 @@
 import { useEffect, useState } from 'react'
+import { PageSpinner } from '@/components/ui/spinner'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil, Trash2, AlertTriangle, Plus, Check, X } from 'lucide-react'
+import { ArrowLeft, Pencil, Trash2, Plus, Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toast } from '@/components/ui/toast'
 import { useCareer } from '@/hooks/useCareer'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/services/supabase/client'
+import { STATUS_LABEL, STATUS_VARIANT } from '@/constants/seasonLabels'
 import type { MatchRow, SeasonObjectiveRow, SeasonRow } from '@/types/database'
-
-const STATUS_LABEL: Record<string, string> = {
-  in_progress: 'En curso',
-  completed: 'Completada',
-}
-
-const STATUS_VARIANT: Record<string, 'success' | 'secondary'> = {
-  in_progress: 'success',
-  completed: 'secondary',
-}
 
 interface MatchStats {
   total: number
@@ -259,7 +253,13 @@ export function SeasonDetailPage() {
   async function handleDelete() {
     if (!seasonId || !user) return
     setDeleting(true)
-    await supabase.from('seasons').delete().eq('id', seasonId).eq('career_id', career.id)
+    const { error } = await supabase.from('seasons').delete().eq('id', seasonId).eq('career_id', career.id)
+    if (error) {
+      setDeleting(false)
+      toast.error('No se pudo eliminar la temporada.')
+      return
+    }
+    toast.success('Temporada eliminada.')
     navigate(`/careers/${career.id}/seasons`, { replace: true })
   }
 
@@ -277,9 +277,7 @@ export function SeasonDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <PageSpinner />
     )
   }
 
@@ -324,7 +322,7 @@ export function SeasonDetailPage() {
               </span>
             )}
           </div>
-          <h2 className="text-3xl font-bold tracking-tight">{season.label}</h2>
+          <h1 className="text-3xl font-bold tracking-tight">{season.label}</h1>
           {season.club_name && (
             <p className="text-muted-foreground">{season.club_name}</p>
           )}
@@ -351,28 +349,6 @@ export function SeasonDetailPage() {
           </Button>
         </div>
       </div>
-
-      {/* Confirm delete */}
-      {confirmDelete && (
-        <div className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
-          <div className="flex-1">
-            <p className="font-medium text-destructive">¿Eliminar esta temporada?</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Se eliminarán también todos los partidos y datos asociados a esta temporada. Esta
-              acción no se puede deshacer.
-            </p>
-            <div className="mt-3 flex gap-2">
-              <Button size="sm" variant="destructive" onClick={handleDelete} disabled={deleting}>
-                {deleting ? 'Eliminando...' : 'Sí, eliminar'}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>
-                Cancelar
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Stats grid */}
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -401,6 +377,16 @@ export function SeasonDetailPage() {
 
       {/* Objectives */}
       <ObjectivesSection careerId={career.id} seasonId={season.id} />
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="¿Eliminar esta temporada?"
+        description="Se eliminarán también todos los partidos y datos asociados a esta temporada. Esta acción no se puede deshacer."
+        confirmLabel="Sí, eliminar"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }

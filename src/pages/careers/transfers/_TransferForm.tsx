@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -46,19 +47,22 @@ export function TransferForm({ defaultValues, seasons, onSubmit, serverError, su
       {/* Season */}
       <div className="space-y-1.5">
         <Label htmlFor="season_id">Temporada *</Label>
-        <select
-          id="season_id"
-          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          style={{ colorScheme: 'dark' }}
-          {...register('season_id')}
-        >
-          <option value="">Selecciona una temporada</option>
-          {seasons.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label} {s.club_name ? `— ${s.club_name}` : ''}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select
+            id="season_id"
+            aria-invalid={!!errors.season_id}
+            className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm"
+            {...register('season_id')}
+          >
+            <option value="">Selecciona una temporada</option>
+            {seasons.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label} {s.club_name ? `— ${s.club_name}` : ''}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        </div>
         {errors.season_id && <p className="text-sm text-destructive">{errors.season_id.message}</p>}
       </div>
 
@@ -135,16 +139,18 @@ export function TransferForm({ defaultValues, seasons, onSubmit, serverError, su
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="currency">Moneda</Label>
-          <select
-            id="currency"
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            style={{ colorScheme: 'dark' }}
-            {...register('currency')}
-          >
-            {['EUR', 'USD', 'GBP', 'BRL', 'ARS', 'MXN'].map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="currency"
+              className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+              {...register('currency')}
+            >
+              {['EUR', 'USD', 'GBP', 'BRL', 'ARS', 'MXN'].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          </div>
         </div>
       </div>
 
@@ -193,7 +199,9 @@ export function TransferForm({ defaultValues, seasons, onSubmit, serverError, su
         {errors.notes && <p className="text-sm text-destructive">{errors.notes.message}</p>}
       </div>
 
-      {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+      {serverError && (
+        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
+      )}
 
       <div className="flex gap-3 pt-2">
         <Button type="submit" disabled={isSubmitting}>

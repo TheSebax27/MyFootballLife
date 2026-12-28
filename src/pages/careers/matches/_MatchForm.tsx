@@ -1,10 +1,13 @@
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CatalogSelect } from '@/components/shared/CatalogSelect'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { matchSchema, type MatchFormValues } from '@/schemas/match'
 import type { SeasonRow } from '@/types/database'
 
@@ -18,6 +21,7 @@ type Props = {
 }
 
 export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submitLabel, onCancel }: Props) {
+  const { clubs, competitions } = useFootballCatalog()
   const {
     register,
     handleSubmit,
@@ -42,42 +46,47 @@ export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submi
   }, [seasons])
 
   const isHome = watch('is_home')
+  const competitionName = watch('competition_name')
+  const clubName = watch('club_name')
+  const opponentName = watch('opponent_name')
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* Season */}
       <div className="space-y-1.5">
         <Label htmlFor="season_id">Temporada *</Label>
-        <select
-          id="season_id"
-          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          {...register('season_id')}
-        >
-          <option value="">Selecciona una temporada</option>
-          {seasons.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label} {s.club_name ? `— ${s.club_name}` : ''}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select
+            id="season_id"
+            aria-invalid={!!errors.season_id}
+            className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm"
+            {...register('season_id')}
+          >
+            <option value="">Selecciona una temporada</option>
+            {seasons.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label} {s.club_name ? `— ${s.club_name}` : ''}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        </div>
         {errors.season_id && (
           <p className="text-sm text-destructive">{errors.season_id.message}</p>
         )}
       </div>
 
       {/* Opponent */}
-      <div className="space-y-1.5">
-        <Label htmlFor="opponent_name">Rival *</Label>
-        <Input
-          id="opponent_name"
-          placeholder="Nombre del equipo rival"
-          aria-invalid={!!errors.opponent_name}
-          {...register('opponent_name')}
-        />
-        {errors.opponent_name && (
-          <p className="text-sm text-destructive">{errors.opponent_name.message}</p>
-        )}
-      </div>
+      <CatalogSelect
+        label="Rival"
+        required
+        htmlFor="opponent_name"
+        value={opponentName ?? ''}
+        onChange={(v) => setValue('opponent_name', v, { shouldValidate: true })}
+        options={clubs.map((c) => ({ id: c.id, name: c.name }))}
+        placeholder="Selecciona el equipo rival"
+        error={errors.opponent_name?.message}
+      />
 
       {/* Home/Away */}
       <div className="space-y-2">
@@ -179,18 +188,16 @@ export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submi
 
       {/* Competition + Round */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="competition_name">Competición (opcional)</Label>
-          <Input
-            id="competition_name"
-            placeholder="Liga, Copa, Champions..."
-            aria-invalid={!!errors.competition_name}
-            {...register('competition_name')}
-          />
-          {errors.competition_name && (
-            <p className="text-sm text-destructive">{errors.competition_name.message}</p>
-          )}
-        </div>
+        <CatalogSelect
+          label="Competición"
+          optional
+          htmlFor="competition_name"
+          value={competitionName ?? ''}
+          onChange={(v) => setValue('competition_name', v, { shouldValidate: true })}
+          options={competitions.map((c) => ({ id: c.id, name: c.name }))}
+          placeholder="Liga, Copa, Champions..."
+          error={errors.competition_name?.message}
+        />
         <div className="space-y-1.5">
           <Label htmlFor="round">Jornada / Ronda (opcional)</Label>
           <Input
@@ -206,18 +213,16 @@ export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submi
       </div>
 
       {/* Club name */}
-      <div className="space-y-1.5">
-        <Label htmlFor="club_name">Tu club ese día (opcional)</Label>
-        <Input
-          id="club_name"
-          placeholder="Nombre del club"
-          aria-invalid={!!errors.club_name}
-          {...register('club_name')}
-        />
-        {errors.club_name && (
-          <p className="text-sm text-destructive">{errors.club_name.message}</p>
-        )}
-      </div>
+      <CatalogSelect
+        label="Tu club ese día"
+        optional
+        htmlFor="club_name"
+        value={clubName ?? ''}
+        onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
+        options={clubs.map((c) => ({ id: c.id, name: c.name }))}
+        placeholder="Selecciona un club"
+        error={errors.club_name?.message}
+      />
 
       {/* Notes */}
       <div className="space-y-1.5">
@@ -234,7 +239,9 @@ export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submi
         )}
       </div>
 
-      {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+      {serverError && (
+        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
+      )}
 
       <div className="flex gap-3 pt-2">
         <Button type="submit" disabled={isSubmitting}>
