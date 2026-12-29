@@ -22,7 +22,7 @@ export function SeasonEditPage() {
   const [season, setSeason] = useState<SeasonRow | null>(null)
   const [loading, setLoading] = useState(true)
   const [serverError, setServerError] = useState<string | null>(null)
-  const { clubs } = useFootballCatalog()
+  const { clubs, loading: catalogLoading } = useFootballCatalog()
 
   const {
     register,
@@ -148,6 +148,7 @@ export function SeasonEditPage() {
           options={clubs.map((c) => ({ id: c.id, name: c.name }))}
           placeholder="Selecciona un club"
           error={errors.club_name?.message}
+          loading={catalogLoading}
         />
 
         {/* Formation */}

@@ -21,7 +21,7 @@ type Props = {
 }
 
 export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submitLabel, onCancel }: Props) {
-  const { clubs, competitions } = useFootballCatalog()
+  const { clubs, competitions, loading: catalogLoading } = useFootballCatalog()
   const {
     register,
     handleSubmit,
@@ -86,6 +86,7 @@ export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submi
         options={clubs.map((c) => ({ id: c.id, name: c.name }))}
         placeholder="Selecciona el equipo rival"
         error={errors.opponent_name?.message}
+        loading={catalogLoading}
       />
 
       {/* Home/Away */}
@@ -197,6 +198,7 @@ export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submi
           options={competitions.map((c) => ({ id: c.id, name: c.name }))}
           placeholder="Liga, Copa, Champions..."
           error={errors.competition_name?.message}
+          loading={catalogLoading}
         />
         <div className="space-y-1.5">
           <Label htmlFor="round">Jornada / Ronda (opcional)</Label>
@@ -222,6 +224,7 @@ export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submi
         options={clubs.map((c) => ({ id: c.id, name: c.name }))}
         placeholder="Selecciona un club"
         error={errors.club_name?.message}
+        loading={catalogLoading}
       />
 
       {/* Notes */}

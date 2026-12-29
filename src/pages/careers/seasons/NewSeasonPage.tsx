@@ -26,7 +26,7 @@ export function NewSeasonPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const currentClub = useCurrentClub(career.id, career.club_name)
-  const { clubs } = useFootballCatalog()
+  const { clubs, loading: catalogLoading } = useFootballCatalog()
   const [serverError, setServerError] = useState<string | null>(null)
 
   const {
@@ -136,6 +136,7 @@ export function NewSeasonPage() {
           options={clubs.map((c) => ({ id: c.id, name: c.name }))}
           placeholder="Selecciona un club"
           error={errors.club_name?.message}
+          loading={catalogLoading}
         />
 
         {/* Formation */}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
@@ -25,7 +25,7 @@ type CareerFormProps = {
 
 export function CareerForm({ defaultValues, lockedMode, hideNationalTeam, onSubmit, serverError, submitLabel, onCancel }: CareerFormProps) {
   const games = useGames()
-  const { leagues, clubs, nationalTeams } = useFootballCatalog()
+  const { leagues, clubs, nationalTeams, loading: catalogLoading } = useFootballCatalog()
 
   const {
     register,
@@ -54,6 +54,10 @@ export function CareerForm({ defaultValues, lockedMode, hideNationalTeam, onSubm
   const clubOptions = matchedLeague
     ? clubs.filter((c) => c.league_id === matchedLeague.id)
     : clubs
+
+  // Solo limpiamos el club cuando la liga cambia a una liga distinta del catálogo
+  // (no en cada tecla mientras se escribe texto libre, que no matchea ninguna liga).
+  const prevLeagueIdRef = useRef<string | undefined>(matchedLeague?.id)
 
   // set first game as default once loaded
   useEffect(() => {
@@ -217,11 +221,16 @@ export function CareerForm({ defaultValues, lockedMode, hideNationalTeam, onSubm
         value={leagueName ?? ''}
         onChange={(v) => {
           setValue('league_name', v, { shouldValidate: true })
-          setValue('club_name', '', { shouldValidate: false })
+          const nextLeagueId = leagues.find((l) => l.name === v)?.id
+          if (nextLeagueId !== prevLeagueIdRef.current) {
+            setValue('club_name', '', { shouldValidate: false })
+          }
+          prevLeagueIdRef.current = nextLeagueId
         }}
         options={leagues.map((l) => ({ id: l.id, name: l.name }))}
         placeholder="Selecciona una liga"
         error={errors.league_name?.message}
+        loading={catalogLoading}
       />
 
       {/* Club */}
@@ -234,6 +243,7 @@ export function CareerForm({ defaultValues, lockedMode, hideNationalTeam, onSubm
         options={clubOptions.map((c) => ({ id: c.id, name: c.name }))}
         placeholder="Selecciona un club"
         error={errors.club_name?.message}
+        loading={catalogLoading}
       />
 
       {/* Selección nacional — solo en edición */}
@@ -249,6 +259,7 @@ export function CareerForm({ defaultValues, lockedMode, hideNationalTeam, onSubm
           options={nationalTeams.map((t) => ({ id: t.id, name: t.name }))}
           placeholder="Selecciona una selección"
           optional
+          loading={catalogLoading}
         />
         <p className="text-xs text-muted-foreground">
           {mode === 'manager'
