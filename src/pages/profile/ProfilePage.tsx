@@ -162,7 +162,7 @@ export function ProfilePage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-xl px-4 py-10">
+      <div className="mx-auto max-w-5xl px-4 py-10">
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight">Perfil</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -170,186 +170,205 @@ export function ProfilePage() {
           </p>
         </div>
 
-        {/* Avatar */}
-        <div className="mb-8 flex items-center gap-5">
-          <div className="relative">
-            <div className="size-20 overflow-hidden rounded-full border-2 border-border bg-muted">
-              {avatarSrc ? (
-                <img src={avatarSrc} alt="Avatar" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-xl font-bold text-muted-foreground">
-                  {initials}
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={avatarUploading}
-              className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-              aria-label="Cambiar foto"
-            >
-              {avatarUploading ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Camera className="size-3.5" />
-              )}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              onChange={handleAvatarChange}
-            />
-          </div>
-          <div>
-            <p className="font-medium">{displayName}</p>
-            <p className="text-sm text-muted-foreground">@{profile?.username}</p>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="mt-1 text-xs text-primary hover:underline"
-            >
-              Cambiar foto
-            </button>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
-          <div className="space-y-1.5">
-            <Label htmlFor="username">
-              Nombre de usuario <span className="text-destructive">*</span>
-            </Label>
-            <div className="flex items-center rounded-md border border-input bg-transparent px-3 shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-              <span className="select-none text-sm text-muted-foreground">@</span>
-              <Input
-                id="username"
-                autoComplete="username"
-                aria-invalid={!!errors.username}
-                className="border-0 shadow-none focus-visible:ring-0 pl-1"
-                {...register('username')}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">3–30 caracteres. Solo minúsculas, números y _</p>
-            {errors.username && <p className="text-xs text-destructive">{errors.username.message}</p>}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="display_name">
-              Nombre para mostrar{' '}
-              <span className="text-xs text-muted-foreground">(opcional)</span>
-            </Label>
-            <Input
-              id="display_name"
-              autoComplete="name"
-              placeholder="Tu nombre público"
-              aria-invalid={!!errors.display_name}
-              {...register('display_name')}
-            />
-            {errors.display_name && (
-              <p className="text-xs text-destructive">{errors.display_name.message}</p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="bio">
-              Descripción{' '}
-              <span className="text-xs text-muted-foreground">(opcional)</span>
-            </Label>
-            <Textarea
-              id="bio"
-              placeholder="Cuéntale algo a la comunidad..."
-              aria-invalid={!!errors.bio}
-              {...register('bio')}
-            />
-            {errors.bio && <p className="text-xs text-destructive">{errors.bio.message}</p>}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Visibilidad del perfil</Label>
-            <div className="flex gap-2">
-              {(['private', 'public'] as const).map((v) => (
-                <label
-                  key={v}
-                  className={cn(
-                    'flex flex-1 cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors',
-                    visibility === v
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-input text-muted-foreground hover:bg-accent',
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+          {/* Izquierda: datos básicos */}
+          <div className="rounded-2xl border border-border/50 bg-card p-6">
+            {/* Avatar */}
+            <div className="mb-8 flex items-center gap-5">
+              <div className="relative">
+                <div className="size-20 overflow-hidden rounded-full border-2 border-border bg-muted">
+                  {avatarSrc ? (
+                    <img src={avatarSrc} alt="Avatar" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-xl font-bold text-muted-foreground">
+                      {initials}
+                    </div>
                   )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={avatarUploading}
+                  className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                  aria-label="Cambiar foto"
                 >
-                  <input type="radio" value={v} className="sr-only" {...register('visibility')} />
-                  {v === 'private' ? 'Privado' : 'Público'}
-                </label>
-              ))}
+                  {avatarUploading ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="size-3.5" />
+                  )}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={handleAvatarChange}
+                />
+              </div>
+              <div>
+                <p className="font-medium">{displayName}</p>
+                <p className="text-sm text-muted-foreground">@{profile?.username}</p>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="mt-1 text-xs text-primary hover:underline"
+                >
+                  Cambiar foto
+                </button>
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {visibility === 'public'
-                ? 'Tu perfil y carreras públicas serán visibles para todos.'
-                : 'Solo tú puedes ver tu perfil y carreras.'}
-            </p>
+
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label htmlFor="username">
+                  Nombre de usuario <span className="text-destructive">*</span>
+                </Label>
+                <div className="flex items-center rounded-md border border-input bg-transparent px-3 shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+                  <span className="select-none text-sm text-muted-foreground">@</span>
+                  <Input
+                    id="username"
+                    autoComplete="username"
+                    aria-invalid={!!errors.username}
+                    className="border-0 shadow-none focus-visible:ring-0 pl-1"
+                    {...register('username')}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">3–30 caracteres. Solo minúsculas, números y _</p>
+                {errors.username && <p className="text-xs text-destructive">{errors.username.message}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="display_name">
+                  Nombre para mostrar{' '}
+                  <span className="text-xs text-muted-foreground">(opcional)</span>
+                </Label>
+                <Input
+                  id="display_name"
+                  autoComplete="name"
+                  placeholder="Tu nombre público"
+                  aria-invalid={!!errors.display_name}
+                  {...register('display_name')}
+                />
+                {errors.display_name && (
+                  <p className="text-xs text-destructive">{errors.display_name.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="bio">
+                  Descripción{' '}
+                  <span className="text-xs text-muted-foreground">(opcional)</span>
+                </Label>
+                <Textarea
+                  id="bio"
+                  placeholder="Cuéntale algo a la comunidad..."
+                  aria-invalid={!!errors.bio}
+                  {...register('bio')}
+                />
+                {errors.bio && <p className="text-xs text-destructive">{errors.bio.message}</p>}
+              </div>
+
+              {serverError && (
+                <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {serverError}
+                </p>
+              )}
+            </div>
           </div>
 
-          {serverError && (
-            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {serverError}
-            </p>
-          )}
-
-          <Button type="submit" disabled={isSubmitting || !isDirty}>
-            {isSubmitting && <Loader2 className="animate-spin" />}
-            Guardar cambios
-          </Button>
-        </form>
-
-        {/* Seguridad */}
-        <div className="mt-10 border-t pt-8">
-          <h2 className="text-lg font-semibold">Seguridad</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Cambia tu contraseña o cierra tu sesión en otros dispositivos.</p>
-
-          <form onSubmit={handleSubmitPassword(onChangePassword)} noValidate className="mt-5 space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="new-password">Nueva contraseña</Label>
-              <PasswordInput
-                id="new-password"
-                autoComplete="new-password"
-                placeholder="Mínimo 8 caracteres"
-                aria-invalid={!!passwordErrors.password}
-                {...registerPassword('password')}
-              />
-              {passwordErrors.password && (
-                <p className="text-xs text-destructive">{passwordErrors.password.message}</p>
-              )}
+          {/* Derecha: visibilidad + seguridad */}
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-border/50 bg-card p-6">
+              <h2 className="text-lg font-semibold">Visibilidad del perfil</h2>
+              <div className="mt-4 flex gap-2">
+                {(['private', 'public'] as const).map((v) => (
+                  <label
+                    key={v}
+                    className={cn(
+                      'flex flex-1 cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-sm font-medium transition-colors',
+                      visibility === v
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-input text-muted-foreground hover:bg-accent',
+                    )}
+                  >
+                    <input type="radio" value={v} className="sr-only" {...register('visibility')} />
+                    {v === 'private' ? 'Privado' : 'Público'}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {visibility === 'public'
+                  ? 'Tu perfil y carreras públicas serán visibles para todos.'
+                  : 'Solo tú puedes ver tu perfil y carreras.'}
+              </p>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="confirm-new-password">Confirmar contraseña</Label>
-              <PasswordInput
-                id="confirm-new-password"
-                autoComplete="new-password"
-                placeholder="Repite la contraseña"
-                aria-invalid={!!passwordErrors.confirmPassword}
-                {...registerPassword('confirmPassword')}
-              />
-              {passwordErrors.confirmPassword && (
-                <p className="text-xs text-destructive">{passwordErrors.confirmPassword.message}</p>
-              )}
+            <div className="rounded-2xl border border-border/50 bg-card p-6">
+              <h2 className="text-lg font-semibold">Seguridad</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Cambia tu contraseña o cierra tu sesión en otros dispositivos.
+              </p>
+
+              <div className="mt-5 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-password">Nueva contraseña</Label>
+                  <PasswordInput
+                    id="new-password"
+                    autoComplete="new-password"
+                    placeholder="Mínimo 8 caracteres"
+                    aria-invalid={!!passwordErrors.password}
+                    {...registerPassword('password')}
+                  />
+                  {passwordErrors.password && (
+                    <p className="text-xs text-destructive">{passwordErrors.password.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="confirm-new-password">Confirmar contraseña</Label>
+                  <PasswordInput
+                    id="confirm-new-password"
+                    autoComplete="new-password"
+                    placeholder="Repite la contraseña"
+                    aria-invalid={!!passwordErrors.confirmPassword}
+                    {...registerPassword('confirmPassword')}
+                  />
+                  {passwordErrors.confirmPassword && (
+                    <p className="text-xs text-destructive">{passwordErrors.confirmPassword.message}</p>
+                  )}
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isChangingPassword}
+                  onClick={handleSubmitPassword(onChangePassword)}
+                >
+                  {isChangingPassword && <Loader2 className="animate-spin" />}
+                  Actualizar contraseña
+                </Button>
+              </div>
+
+              <div className="mt-6 flex items-center justify-between gap-4 rounded-lg border border-border/60 px-4 py-3">
+                <div>
+                  <p className="text-sm font-medium">Cerrar sesión en todos los dispositivos</p>
+                  <p className="text-xs text-muted-foreground">Útil si olvidaste la sesión abierta en otro equipo.</p>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={() => setSignOutAllOpen(true)}>
+                  Cerrar todas
+                </Button>
+              </div>
             </div>
 
-            <Button type="submit" variant="outline" disabled={isChangingPassword}>
-              {isChangingPassword && <Loader2 className="animate-spin" />}
-              Actualizar contraseña
-            </Button>
-          </form>
-
-          <div className="mt-6 flex items-center justify-between gap-4 rounded-lg border border-border/60 px-4 py-3">
-            <div>
-              <p className="text-sm font-medium">Cerrar sesión en todos los dispositivos</p>
-              <p className="text-xs text-muted-foreground">Útil si olvidaste la sesión abierta en otro equipo.</p>
-            </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => setSignOutAllOpen(true)}>
-              Cerrar todas
+            <Button
+              type="button"
+              className="w-full"
+              disabled={isSubmitting || !isDirty}
+              onClick={handleSubmit(onSubmit)}
+            >
+              {isSubmitting && <Loader2 className="animate-spin" />}
+              Guardar cambios
             </Button>
           </div>
         </div>
