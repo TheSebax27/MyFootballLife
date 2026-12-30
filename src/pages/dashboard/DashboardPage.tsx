@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import {
   Plus, Briefcase, Trophy, TrendingUp, Gamepad2,
   ChevronRight, Clock, Shield, User, Play, Pencil,
-  MoreHorizontal, Zap, Calendar, CheckCircle, XCircle, Target, Square, Trash2,
+  MoreHorizontal, Calendar, CheckCircle, XCircle, Target, Square, Trash2,
+  ArrowLeftRight,
 } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
@@ -14,10 +15,15 @@ import { useProfile } from '@/hooks/useProfile'
 import { useGames } from '@/hooks/useGames'
 import { supabase } from '@/services/supabase/client'
 import { cn } from '@/utils/cn'
+import { TRANSFER_TYPE_LABEL } from '@/schemas/transfer'
 import type { CareerRow, SeasonRow } from '@/types/database'
 
 type Stats = { careers: number; titles: number; matches: number; wins: number }
 type CareerStats = { matches: number; wins: number; losses: number; goals: number; yellowCards: number }
+type ActivityItem =
+  | { kind: 'match'; id: string; careerId: string; createdAt: string; opponentName: string; result: 'W' | 'D' | 'L'; goalsFor: number; goalsAgainst: number }
+  | { kind: 'transfer'; id: string; careerId: string; createdAt: string; type: string; playerName: string }
+  | { kind: 'title'; id: string; careerId: string; createdAt: string; competitionName: string }
 
 function timeAgo(dateStr: string) {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -39,6 +45,8 @@ export function DashboardPage() {
   const [recentCareers, setRecentCareers] = useState<CareerRow[]>([])
   const [currentSeasons, setCurrentSeasons] = useState<Record<string, SeasonRow>>({})
   const [careerStats, setCareerStats] = useState<Record<string, CareerStats>>({})
+  const [careerNames, setCareerNames] = useState<Record<string, string>>({})
+  const [activity, setActivity] = useState<ActivityItem[]>([])
   const [loading, setLoading] = useState(true)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CareerRow | null>(null)
@@ -85,17 +93,22 @@ export function DashboardPage() {
       }
 
       // Match/goal stats — global totals (every career) + breakdown for the recent cards
-      const { data: allIdRows } = await supabase.from('careers').select('id').eq('owner_id', user!.id)
-      const allIds = (allIdRows ?? []).map((r) => r.id)
+      const { data: allCareerRows } = await supabase.from('careers').select('id, name').eq('owner_id', user!.id)
+      const allIds = (allCareerRows ?? []).map((r) => r.id)
+      const nameMap = Object.fromEntries((allCareerRows ?? []).map((r) => [r.id, r.name]))
 
       let totalMatches = 0
       let totalWins = 0
       const perCareer: Record<string, CareerStats> = {}
+      const activityItems: ActivityItem[] = []
 
       if (allIds.length > 0) {
-        const [{ data: matchRows }, { data: eventRows }] = await Promise.all([
+        const [{ data: matchRows }, { data: eventRows }, { data: recentMatches }, { data: recentTransfers }, { data: recentTitles }] = await Promise.all([
           supabase.from('matches').select('career_id, result').in('career_id', allIds),
           supabase.from('match_events').select('career_id, event_type').in('career_id', allIds).in('event_type', ['goal', 'yellow_card']),
+          supabase.from('matches').select('id, career_id, opponent_name, result, goals_for, goals_against, created_at').in('career_id', allIds).order('created_at', { ascending: false }).limit(5),
+          supabase.from('transfers').select('id, career_id, type, player_name, created_at').in('career_id', allIds).order('created_at', { ascending: false }).limit(5),
+          supabase.from('career_titles').select('id, career_id, competition_name, created_at').in('career_id', allIds).order('created_at', { ascending: false }).limit(5),
         ])
 
         for (const m of matchRows ?? []) {
@@ -113,12 +126,34 @@ export function DashboardPage() {
           if (e.event_type === 'yellow_card') c.yellowCards += 1
           perCareer[e.career_id] = c
         }
+
+        for (const m of recentMatches ?? []) {
+          activityItems.push({
+            kind: 'match', id: m.id, careerId: m.career_id, createdAt: m.created_at,
+            opponentName: m.opponent_name, result: m.result, goalsFor: m.goals_for, goalsAgainst: m.goals_against,
+          })
+        }
+        for (const t of recentTransfers ?? []) {
+          activityItems.push({
+            kind: 'transfer', id: t.id, careerId: t.career_id, createdAt: t.created_at,
+            type: t.type, playerName: t.player_name,
+          })
+        }
+        for (const ti of recentTitles ?? []) {
+          activityItems.push({
+            kind: 'title', id: ti.id, careerId: ti.career_id, createdAt: ti.created_at,
+            competitionName: ti.competition_name,
+          })
+        }
+        activityItems.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       }
 
       setStats({ careers: careersCount ?? 0, titles: titlesCount, matches: totalMatches, wins: totalWins })
       setRecentCareers(careerRows ?? [])
       setCurrentSeasons(seasonMap)
       setCareerStats(perCareer)
+      setCareerNames(nameMap)
+      setActivity(activityItems.slice(0, 6))
       setLoading(false)
     }
     load()
@@ -423,12 +458,82 @@ export function DashboardPage() {
                 Última actividad
               </h2>
             </div>
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-border/50 bg-card px-4 py-8 text-center">
-              <Zap className="size-8 text-muted-foreground/25" />
-              <p className="text-sm text-muted-foreground">
-                El registro de actividad estará disponible próximamente.
-              </p>
-            </div>
+            {!loading && activity.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-border/50 bg-card px-4 py-8 text-center">
+                <Clock className="size-8 text-muted-foreground/25" />
+                <p className="text-sm text-muted-foreground">
+                  Todavía no hay partidos, fichajes ni títulos registrados.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border/40 overflow-hidden rounded-xl border border-border/50 bg-card">
+                {activity.map((item) => {
+                  const careerName = careerNames[item.careerId] ?? 'Carrera'
+                  if (item.kind === 'match') {
+                    const resultColor = item.result === 'W' ? 'text-emerald-400' : item.result === 'L' ? 'text-red-400' : 'text-muted-foreground'
+                    const resultLabel = item.result === 'W' ? 'Victoria' : item.result === 'L' ? 'Derrota' : 'Empate'
+                    return (
+                      <Link
+                        key={`match-${item.id}`}
+                        to={`/careers/${item.careerId}/matches/${item.id}`}
+                        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent"
+                      >
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background ring-1 ring-border/50">
+                          <Gamepad2 className="size-4 text-primary" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm">
+                            <span className={cn('font-semibold', resultColor)}>{resultLabel}</span>{' '}
+                            vs {item.opponentName} ({item.goalsFor}-{item.goalsAgainst})
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">{careerName}</p>
+                        </div>
+                        <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(item.createdAt)}</span>
+                      </Link>
+                    )
+                  }
+                  if (item.kind === 'transfer') {
+                    return (
+                      <Link
+                        key={`transfer-${item.id}`}
+                        to={`/careers/${item.careerId}/transfers/${item.id}`}
+                        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent"
+                      >
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background ring-1 ring-border/50">
+                          <ArrowLeftRight className="size-4 text-orange-400" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm">
+                            <span className="font-semibold">{TRANSFER_TYPE_LABEL[item.type] ?? 'Movimiento'}</span>{' '}
+                            — {item.playerName}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">{careerName}</p>
+                        </div>
+                        <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(item.createdAt)}</span>
+                      </Link>
+                    )
+                  }
+                  return (
+                    <Link
+                      key={`title-${item.id}`}
+                      to={`/careers/${item.careerId}/titles`}
+                      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent"
+                    >
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background ring-1 ring-border/50">
+                        <Trophy className="size-4 text-gold" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm">
+                          <span className="font-semibold">Título</span> — {item.competitionName}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">{careerName}</p>
+                      </div>
+                      <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(item.createdAt)}</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
           </div>
         </div>
 

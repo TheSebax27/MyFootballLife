@@ -38,26 +38,25 @@ function CareerIconNav({ id }: { id: string }) {
   const sections = career.mode === 'player' ? PLAYER_SECTIONS : MANAGER_SECTIONS
 
   return (
-    <div className="border-b bg-card/30">
-      <div className="mx-auto max-w-6xl overflow-x-auto px-4 py-2">
-        <div className="flex gap-2">
+    <div className="border-b border-border/50 bg-card/30">
+      <div className="mx-auto max-w-6xl overflow-x-auto px-4">
+        <div className="flex gap-1">
           {/* Home tile */}
           <NavLink
             to={`/careers/${id}`}
             end
             className={({ isActive }) =>
               cn(
-                'flex shrink-0 flex-col items-center gap-1 rounded-xl border border-border/50 bg-card px-3 py-2 transition-all hover:border-primary/40 hover:bg-primary/5',
-                isActive && 'border-primary/40 bg-primary/5',
+                'relative flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition-colors',
+                isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
               )
             }
           >
             {({ isActive }) => (
               <>
-                <Home className={cn('size-4', isActive ? 'text-foreground' : 'text-muted-foreground')} />
-                <span className={cn('text-[10px] font-semibold', isActive ? 'text-foreground' : 'text-muted-foreground')}>
-                  Inicio
-                </span>
+                <Home className="size-3.5" />
+                Inicio
+                {isActive && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />}
               </>
             )}
           </NavLink>
@@ -68,17 +67,16 @@ function CareerIconNav({ id }: { id: string }) {
               to={`/careers/${id}/${path}`}
               className={({ isActive }) =>
                 cn(
-                  'flex shrink-0 flex-col items-center gap-1 rounded-xl border border-border/50 bg-card px-3 py-2 transition-all hover:border-primary/40 hover:bg-primary/5',
-                  isActive && 'border-primary/40 bg-primary/5',
+                  'relative flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition-colors',
+                  isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon className={cn('size-4', color)} />
-                  <span className={cn('text-[10px] font-semibold', isActive ? 'text-foreground' : 'text-muted-foreground')}>
-                    {label}
-                  </span>
+                  <Icon className={cn('size-3.5', color)} />
+                  {label}
+                  {isActive && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />}
                 </>
               )}
             </NavLink>
