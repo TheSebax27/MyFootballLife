@@ -24,7 +24,7 @@ export function AppShell({ children }: AppShellProps) {
   const initials = displayName.slice(0, 2).toUpperCase()
   const avatarSrc = profile?.avatar_url ?? null
 
-  const navLinks = [
+  const navLinks: { to: string; label: string; icon: typeof LayoutDashboard; disabled?: boolean }[] = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/careers', label: 'Carreras', icon: Briefcase },
     { to: '/stats', label: 'Estadísticas', icon: BarChart2 },

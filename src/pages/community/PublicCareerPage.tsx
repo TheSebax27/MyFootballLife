@@ -25,11 +25,11 @@ export function PublicCareerPage() {
 
   useEffect(() => {
     if (!id) return
-    async function load() {
+    async function load(careerId: string) {
       const { data: careerRow } = await supabase
         .from('careers')
         .select('*')
-        .eq('id', id)
+        .eq('id', careerId)
         .eq('visibility', 'public')
         .maybeSingle()
 
@@ -88,7 +88,7 @@ export function PublicCareerPage() {
       setTeamBreakdown(Object.values(byTeam).sort((a, b) => b.matches - a.matches))
       setLoading(false)
     }
-    load()
+    load(id)
   }, [id])
 
   if (loading) {
