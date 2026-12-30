@@ -3,7 +3,6 @@ import { Link, Navigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
-import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -34,78 +33,99 @@ export function RegisterPage() {
     setSuccess(true)
   }
 
-  if (success) {
-    return (
-      <AuthLayout title="Revisa tu correo" description="Te enviamos un enlace de verificación. Haz clic en él para activar tu cuenta.">
-        <p className="text-sm text-muted-foreground">
-          ¿No lo ves?{' '}
-          <button className="text-primary underline-offset-4 hover:underline" onClick={() => setSuccess(false)}>
-            Volver al registro
-          </button>
-        </p>
-      </AuthLayout>
-    )
-  }
-
   return (
-    <AuthLayout title="Crear cuenta" description="Ingresa tus datos para registrarte." image="/images/login1.jpg">
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Correo electrónico</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="tu@correo.com"
-            aria-invalid={!!errors.email}
-            {...register('email')}
-          />
-          {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+    <div className="flex min-h-svh items-center justify-center bg-background px-4 py-10">
+      <div className="flex w-full max-w-4xl overflow-hidden rounded-3xl border border-border/50 bg-card shadow-2xl">
+        {/* Left: image */}
+        <div className="relative hidden w-1/2 shrink-0 md:block">
+          <img src="/images/login1.jpg" alt="" className="h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-black/20" />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Contraseña</Label>
-          <PasswordInput
-            id="password"
-            autoComplete="new-password"
-            placeholder="Mínimo 8 caracteres"
-            aria-invalid={!!errors.password}
-            {...register('password')}
-          />
-          {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
-        </div>
+        {/* Right: form */}
+        <div className="flex w-full flex-col justify-center px-8 py-10 sm:px-12 md:w-1/2">
+          {success ? (
+            <div className="text-center">
+              <img src="/images/logo.webp" alt="MyFootballLife" className="mx-auto mb-4 h-14 w-auto object-contain" />
+              <h1 className="text-2xl font-bold">Revisa tu correo</h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Te enviamos un enlace de verificación. Haz clic en él para activar tu cuenta.
+              </p>
+              <button
+                className="mt-4 text-sm text-primary underline-offset-4 hover:underline"
+                onClick={() => setSuccess(false)}
+              >
+                Volver al registro
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="mb-6 flex flex-col items-center text-center">
+                <img src="/images/logo.webp" alt="MyFootballLife" className="mb-3 h-12 w-auto object-contain" />
+                <h1 className="text-2xl font-bold tracking-tight">Crear cuenta</h1>
+              </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="confirmPassword">Confirmar contraseña</Label>
-          <PasswordInput
-            id="confirmPassword"
-            autoComplete="new-password"
-            placeholder="Repite la contraseña"
-            aria-invalid={!!errors.confirmPassword}
-            {...register('confirmPassword')}
-          />
-          {errors.confirmPassword && (
-            <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>
+              <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="email">Correo electrónico</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="tu@correo.com"
+                    aria-invalid={!!errors.email}
+                    {...register('email')}
+                  />
+                  {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="password">Contraseña</Label>
+                  <PasswordInput
+                    id="password"
+                    autoComplete="new-password"
+                    placeholder="Mínimo 8 caracteres"
+                    aria-invalid={!!errors.password}
+                    {...register('password')}
+                  />
+                  {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="confirmPassword">Confirmar contraseña</Label>
+                  <PasswordInput
+                    id="confirmPassword"
+                    autoComplete="new-password"
+                    placeholder="Repite la contraseña"
+                    aria-invalid={!!errors.confirmPassword}
+                    {...register('confirmPassword')}
+                  />
+                  {errors.confirmPassword && (
+                    <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>
+                  )}
+                </div>
+
+                {serverError && (
+                  <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
+                )}
+
+                <Button type="submit" className="w-full font-semibold" disabled={isSubmitting}>
+                  {isSubmitting && <Loader2 className="animate-spin" />}
+                  Crear cuenta
+                </Button>
+              </form>
+
+              <p className="mt-4 text-center text-sm text-muted-foreground">
+                ¿Ya tienes cuenta?{' '}
+                <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Iniciar sesión
+                </Link>
+              </p>
+            </>
           )}
         </div>
-
-        {serverError && (
-          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
-        )}
-
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="animate-spin" />}
-          Crear cuenta
-        </Button>
-      </form>
-
-      <p className="mt-4 text-center text-sm text-muted-foreground">
-        ¿Ya tienes cuenta?{' '}
-        <Link to="/login" className="text-primary underline-offset-4 hover:underline">
-          Iniciar sesión
-        </Link>
-      </p>
-    </AuthLayout>
+      </div>
+    </div>
   )
 }
 

@@ -134,7 +134,7 @@ export function CareerDetailPage() {
   const figureImg = isPlayer ? '/images/griz.png' : '/images/mou.png'
 
   return (
-    <div className="lg:flex lg:h-[calc(100svh-6.5rem)] lg:overflow-hidden">
+    <div className="lg:flex lg:h-svh lg:overflow-hidden">
 
       {/* ── Left: scrollable content ── */}
       <div className="flex-1 overflow-y-auto px-4 py-8">

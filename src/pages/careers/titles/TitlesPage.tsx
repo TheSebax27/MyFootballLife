@@ -59,7 +59,7 @@ export function TitlesPage() {
   const isPlayer = career.mode === 'player'
 
   return (
-    <div className={isPlayer && titles.length > 0 ? 'flex h-[calc(100svh-6.5rem)] overflow-hidden' : ''}>
+    <div className={isPlayer && titles.length > 0 ? 'flex h-[calc(100svh-6.5rem)] overflow-hidden md:h-[calc(100svh-3rem)]' : ''}>
 
       {/* Trophy figure — only player mode with titles */}
       {isPlayer && titles.length > 0 && (

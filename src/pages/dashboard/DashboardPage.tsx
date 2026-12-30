@@ -145,10 +145,11 @@ export function DashboardPage() {
     { label: 'Victorias', value: stats.wins, icon: TrendingUp, color: 'text-emerald-400' },
     { label: 'Títulos', value: stats.titles, icon: Trophy, color: 'text-gold' },
   ]
+  const winRate = stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0
 
   return (
     <AppShell>
-      <div className="flex h-[calc(100svh-3.5rem)]">
+      <div className="flex h-[calc(100svh-3.5rem)] md:h-svh">
 
         {/* ── Left: scrollable content ── */}
         <div className="flex-1 overflow-y-auto px-6 py-6 lg:px-8">
@@ -179,7 +180,7 @@ export function DashboardPage() {
           </div>
 
           {/* Stat cards */}
-          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
             {statCards.map(({ label, value, icon: Icon, color }) => (
               <div
                 key={label}
@@ -198,6 +199,28 @@ export function DashboardPage() {
                 </div>
               </div>
             ))}
+
+            {/* Rendimiento — % de victorias, panel con anillo de progreso (CSS puro) */}
+            <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-4 py-4 transition-colors hover:border-primary/30">
+              <div
+                className="relative flex size-12 shrink-0 items-center justify-center rounded-full"
+                style={{
+                  background: loading
+                    ? 'color-mix(in oklch, var(--foreground) 10%, transparent)'
+                    : `conic-gradient(var(--primary) ${winRate * 3.6}deg, color-mix(in oklch, var(--foreground) 10%, transparent) 0deg)`,
+                }}
+              >
+                <div className="flex size-9 items-center justify-center rounded-full bg-card text-[11px] font-bold text-primary">
+                  {loading ? '—' : `${winRate}%`}
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Rendimiento
+                </p>
+                <p className="text-xs text-muted-foreground">% de victorias</p>
+              </div>
+            </div>
           </div>
 
           {/* Recent careers */}
