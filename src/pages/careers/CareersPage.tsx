@@ -144,7 +144,7 @@ export function CareersPage() {
               <Link
                 key={career.id}
                 to={`/careers/${career.id}`}
-                className="group flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-xs transition-shadow hover:shadow-md"
+                className="card-interactive group flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap gap-1.5">

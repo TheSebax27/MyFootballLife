@@ -80,7 +80,7 @@ function StatsTable({ rows, showCleanSheets, editLink }: {
         {showCleanSheets && <StatCard icon={<Shield className="size-4" />} label="Vallas invictas" value={total.clean_sheets} color="text-emerald-400" />}
       </div>
       {rows.length > 0 && (
-        <div className="overflow-hidden rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border">
           <table className="w-full text-sm">
             <thead className="bg-muted/40">
               <tr>
@@ -480,7 +480,7 @@ function ManagerStatsView({ careerId, filter }: { careerId: string; filter: stri
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Resúmenes manuales por competición</h2>
           </div>
-          <div className="overflow-hidden rounded-xl border">
+          <div className="overflow-x-auto rounded-xl border">
             <table className="w-full text-sm">
               <thead className="bg-muted/40">
                 <tr>

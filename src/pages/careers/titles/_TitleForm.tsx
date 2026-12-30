@@ -3,21 +3,34 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { titleSchema, type TitleFormValues } from '@/schemas/title'
 import type { SeasonRow } from '@/types/database'
 import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { CatalogSelect } from '@/components/shared/CatalogSelect'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
+import { filterClubsByLeague } from '@/utils/catalog'
 
 interface Props {
   defaultValues?: Partial<TitleFormValues>
   seasons: SeasonRow[]
+  leagueName?: string | null
+  nationalTeamName?: string | null
   onSubmit: (values: TitleFormValues) => Promise<void>
   serverError: string | null
   submitLabel: string
   onCancel: () => void
 }
 
-export function TitleForm({ defaultValues, seasons, onSubmit, serverError, submitLabel, onCancel }: Props) {
+export function TitleForm({ defaultValues, seasons, leagueName, nationalTeamName, onSubmit, serverError, submitLabel, onCancel }: Props) {
+  const { clubs, leagues, competitions, loading: catalogLoading } = useFootballCatalog()
+  // El club del título se limita a la liga de la carrera, igual que en partidos;
+  // si hay selección cargada, también se puede elegir como "club" del título.
+  const clubOptions = filterClubsByLeague(clubs, leagues, leagueName).map((c) => ({ id: c.id, name: c.name }))
+  if (nationalTeamName && !clubOptions.some((o) => o.name === nationalTeamName)) {
+    clubOptions.push({ id: 'national-team', name: nationalTeamName })
+  }
+  const competitionOptions = competitions.map((c) => ({ id: c.id, name: c.name }))
+
   const {
     register,
     handleSubmit,
@@ -33,6 +46,8 @@ export function TitleForm({ defaultValues, seasons, onSubmit, serverError, submi
   })
 
   const seasonId = watch('season_id')
+  const competitionName = watch('competition_name')
+  const clubName = watch('club_name')
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -53,18 +68,29 @@ export function TitleForm({ defaultValues, seasons, onSubmit, serverError, submi
       </div>
 
       {/* Competición */}
-      <div className="space-y-1.5">
-        <Label htmlFor="competition_name">Competición *</Label>
-        <Input id="competition_name" placeholder="Ej. Liga, Champions League, Copa del Rey…" {...register('competition_name')} />
-        {errors.competition_name && <p className="text-xs text-destructive">{errors.competition_name.message}</p>}
-      </div>
+      <CatalogSelect
+        label="Competición *"
+        htmlFor="competition_name"
+        value={competitionName ?? ''}
+        onChange={(v) => setValue('competition_name', v, { shouldValidate: true })}
+        options={competitionOptions}
+        placeholder="Ej. Liga, Champions League, Copa del Rey…"
+        error={errors.competition_name?.message}
+        loading={catalogLoading}
+      />
 
-      {/* Club */}
-      <div className="space-y-1.5">
-        <Label htmlFor="club_name">Club</Label>
-        <Input id="club_name" placeholder="Ej. Real Madrid" {...register('club_name')} />
-        {errors.club_name && <p className="text-xs text-destructive">{errors.club_name.message}</p>}
-      </div>
+      {/* Club / selección */}
+      <CatalogSelect
+        label="Club o selección"
+        htmlFor="club_name"
+        value={clubName ?? ''}
+        onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
+        options={clubOptions}
+        placeholder="Con quién ganaste este título"
+        error={errors.club_name?.message}
+        loading={catalogLoading}
+        optional
+      />
 
       {/* Notas */}
       <div className="space-y-1.5">

@@ -87,6 +87,8 @@ export function NewTitlePage() {
       <TitleForm
         seasons={seasons}
         defaultValues={{ club_name: currentClub }}
+        leagueName={career.league_name}
+        nationalTeamName={career.national_team}
         onSubmit={onSubmit}
         serverError={serverError}
         submitLabel="Añadir título"

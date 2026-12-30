@@ -110,8 +110,8 @@ export function LoginPage() {
 
         {/* Right: image */}
         <div className="relative hidden w-1/2 shrink-0 md:block">
-          <img src="/images/login1.jpg" alt="" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-black/20" />
+          <img src="/images/login-celebration.jpg" alt="" className="h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/30" />
         </div>
       </div>
     </div>

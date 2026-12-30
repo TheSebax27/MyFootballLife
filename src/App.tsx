@@ -27,6 +27,10 @@ const EditCareerPage = lazy(() => import('@/pages/careers/EditCareerPage').then(
 const CareerDetailPage = lazy(() => import('@/pages/careers/CareerDetailPage').then(m => ({ default: m.CareerDetailPage })))
 const GlobalStatisticsPage = lazy(() => import('@/pages/stats/GlobalStatisticsPage').then(m => ({ default: m.GlobalStatisticsPage })))
 
+// Community
+const CommunityPage = lazy(() => import('@/pages/community/CommunityPage').then(m => ({ default: m.CommunityPage })))
+const PublicCareerPage = lazy(() => import('@/pages/community/PublicCareerPage').then(m => ({ default: m.PublicCareerPage })))
+
 // Seasons
 const SeasonsPage = lazy(() => import('@/pages/careers/seasons/SeasonsPage').then(m => ({ default: m.SeasonsPage })))
 const NewSeasonPage = lazy(() => import('@/pages/careers/seasons/NewSeasonPage').then(m => ({ default: m.NewSeasonPage })))
@@ -103,6 +107,8 @@ function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/careers" element={<CareersPage />} />
             <Route path="/stats" element={<GlobalStatisticsPage />} />
+            <Route path="/community" element={<CommunityPage />} />
+            <Route path="/community/:id" element={<PublicCareerPage />} />
             <Route path="/careers/new" element={<NewCareerPage />} />
             <Route path="/careers/:id/edit" element={<EditCareerPage />} />
 

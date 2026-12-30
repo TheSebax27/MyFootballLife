@@ -28,7 +28,7 @@ export function AppShell({ children }: AppShellProps) {
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/careers', label: 'Carreras', icon: Briefcase },
     { to: '/stats', label: 'Estadísticas', icon: BarChart2 },
-    { to: '/community', label: 'Comunidad', icon: Users, disabled: true },
+    { to: '/community', label: 'Comunidad', icon: Users },
     ...(profile?.is_admin ? [{ to: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
   ]
 
@@ -154,7 +154,7 @@ export function AppShell({ children }: AppShellProps) {
           </Button>
         </header>
 
-        <main className="flex-1">{children}</main>
+        <main key={location.pathname} className="page-transition flex-1">{children}</main>
       </div>
     </div>
   )

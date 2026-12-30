@@ -62,54 +62,46 @@ export function DashboardPage() {
   useEffect(() => {
     if (!user) return
     async function load() {
-      const [{ count: careersCount }, { data: careerRows }] = await Promise.all([
-        supabase.from('careers').select('id', { count: 'exact', head: true }).eq('owner_id', user!.id),
-        supabase.from('careers').select('*').eq('owner_id', user!.id).order('updated_at', { ascending: false }).limit(4),
-      ])
+      // Una sola consulta trae todas las carreras del usuario; de ahí se derivan
+      // el conteo, las 4 recientes para las tarjetas y los ids para todo lo demás
+      // (antes eran 2 consultas separadas y parcialmente redundantes).
+      const { data: allCareerRows } = await supabase
+        .from('careers')
+        .select('*')
+        .eq('owner_id', user!.id)
+        .order('updated_at', { ascending: false })
 
-      const ids = (careerRows ?? []).map((c) => c.id)
+      const careers = allCareerRows ?? []
+      const allIds = careers.map((c) => c.id)
+      const nameMap = Object.fromEntries(careers.map((c) => [c.id, c.name]))
+
       let titlesCount = 0
       let seasonRows: SeasonRow[] = []
-      if (ids.length > 0) {
-        const [{ count }, { data: seasons }] = await Promise.all([
-          supabase.from('career_titles').select('id', { count: 'exact', head: true }).in('career_id', ids),
-          supabase.from('seasons').select('*').in('career_id', ids).order('start_year', { ascending: false }),
-        ])
-        titlesCount = count ?? 0
-        seasonRows = seasons ?? []
-      }
-
-      // Build map career_id -> current season (prefer in_progress, fallback to most recent)
-      const seasonMap: Record<string, SeasonRow> = {}
-      for (const s of seasonRows) {
-        if (s.status === 'in_progress' && !seasonMap[s.career_id]) {
-          seasonMap[s.career_id] = s
-        }
-      }
-      for (const s of seasonRows) {
-        if (!seasonMap[s.career_id]) {
-          seasonMap[s.career_id] = s
-        }
-      }
-
-      // Match/goal stats — global totals (every career) + breakdown for the recent cards
-      const { data: allCareerRows } = await supabase.from('careers').select('id, name').eq('owner_id', user!.id)
-      const allIds = (allCareerRows ?? []).map((r) => r.id)
-      const nameMap = Object.fromEntries((allCareerRows ?? []).map((r) => [r.id, r.name]))
-
       let totalMatches = 0
       let totalWins = 0
       const perCareer: Record<string, CareerStats> = {}
       const activityItems: ActivityItem[] = []
 
       if (allIds.length > 0) {
-        const [{ data: matchRows }, { data: eventRows }, { data: recentMatches }, { data: recentTransfers }, { data: recentTitles }] = await Promise.all([
+        const [
+          { count },
+          { data: seasons },
+          { data: matchRows },
+          { data: eventRows },
+          { data: recentMatches },
+          { data: recentTransfers },
+          { data: recentTitles },
+        ] = await Promise.all([
+          supabase.from('career_titles').select('id', { count: 'exact', head: true }).in('career_id', allIds),
+          supabase.from('seasons').select('*').in('career_id', allIds).order('start_year', { ascending: false }),
           supabase.from('matches').select('career_id, result').in('career_id', allIds),
           supabase.from('match_events').select('career_id, event_type').in('career_id', allIds).in('event_type', ['goal', 'yellow_card']),
           supabase.from('matches').select('id, career_id, opponent_name, result, goals_for, goals_against, created_at').in('career_id', allIds).order('created_at', { ascending: false }).limit(5),
           supabase.from('transfers').select('id, career_id, type, player_name, created_at').in('career_id', allIds).order('created_at', { ascending: false }).limit(5),
           supabase.from('career_titles').select('id, career_id, competition_name, created_at').in('career_id', allIds).order('created_at', { ascending: false }).limit(5),
         ])
+        titlesCount = count ?? 0
+        seasonRows = seasons ?? []
 
         for (const m of matchRows ?? []) {
           totalMatches += 1
@@ -148,8 +140,21 @@ export function DashboardPage() {
         activityItems.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       }
 
-      setStats({ careers: careersCount ?? 0, titles: titlesCount, matches: totalMatches, wins: totalWins })
-      setRecentCareers(careerRows ?? [])
+      // Mapa career_id -> temporada actual (prefiere en curso, si no la más reciente)
+      const seasonMap: Record<string, SeasonRow> = {}
+      for (const s of seasonRows) {
+        if (s.status === 'in_progress' && !seasonMap[s.career_id]) {
+          seasonMap[s.career_id] = s
+        }
+      }
+      for (const s of seasonRows) {
+        if (!seasonMap[s.career_id]) {
+          seasonMap[s.career_id] = s
+        }
+      }
+
+      setStats({ careers: careers.length, titles: titlesCount, matches: totalMatches, wins: totalWins })
+      setRecentCareers(careers.slice(0, 4))
       setCurrentSeasons(seasonMap)
       setCareerStats(perCareer)
       setCareerNames(nameMap)
@@ -221,7 +226,13 @@ export function DashboardPage() {
                 key={label}
                 className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-4 py-4 transition-colors hover:border-primary/30"
               >
-                <div className={cn('rounded-lg bg-background/80 p-2.5 ring-1 ring-border/50', color)}>
+                <div
+                  className={cn(
+                    'rounded-lg bg-background/80 p-2.5 ring-1 ring-border/50',
+                    color,
+                    label === 'Títulos' && !loading && value > 0 && 'achievement-glow',
+                  )}
+                >
                   <Icon className="size-5" />
                 </div>
                 <div>
@@ -281,7 +292,7 @@ export function DashboardPage() {
                 return (
                 <div
                   key={career.id}
-                  className="overflow-hidden rounded-xl border border-border/50 bg-card transition-all hover:border-primary/30 hover:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4)]"
+                  className="card-interactive overflow-hidden rounded-xl border border-border/50 bg-card"
                 >
                   <div className="px-4 pt-4 pb-3">
                     <div className="flex items-start gap-3">

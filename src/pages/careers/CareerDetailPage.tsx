@@ -26,7 +26,7 @@ type CareerStats = {
   yellow_cards: number
 }
 
-type TeamBreakdown = { name: string; matches: number; wins: number; draws: number; losses: number; goalsFor: number }
+type TeamBreakdown = { name: string; matches: number; wins: number; draws: number; losses: number; goalsFor: number; titles: number }
 
 export function CareerDetailPage() {
   const { career, refreshCareer } = useCareer()
@@ -44,18 +44,19 @@ export function CareerDetailPage() {
       const [
         { count: seasonsCount },
         { data: matchRows },
-        { count: titlesCount },
+        { data: titleRows },
         { data: seasonRows },
         { data: matchEvents },
       ] = await Promise.all([
         supabase.from('seasons').select('id', { count: 'exact', head: true }).eq('career_id', career.id),
         supabase.from('matches').select('result, goals_for, club_name').eq('career_id', career.id),
-        supabase.from('career_titles').select('id', { count: 'exact', head: true }).eq('career_id', career.id),
+        supabase.from('career_titles').select('club_name').eq('career_id', career.id),
         supabase.from('seasons').select('*').eq('career_id', career.id).order('start_year', { ascending: false }).limit(5),
         supabase.from('match_events').select('event_type').eq('career_id', career.id).in('event_type', ['goal', 'yellow_card']),
       ])
 
       const matches = matchRows ?? []
+      const titles = titleRows ?? []
       const wins = matches.filter((m) => m.result === 'W').length
       const goals = (matchEvents ?? []).filter((e) => e.event_type === 'goal').length
       const yellowCards = (matchEvents ?? []).filter((e) => e.event_type === 'yellow_card').length
@@ -64,23 +65,32 @@ export function CareerDetailPage() {
         seasons: seasonsCount ?? 0,
         matches: matches.length,
         wins,
-        titles: titlesCount ?? 0,
+        titles: titles.length,
         goals,
         yellow_cards: yellowCards,
       })
 
-      // Resumen por equipo/selección: agrupa los partidos ya registrados por el club
-      // (o selección) con el que se jugaron ese día.
+      // Resumen por equipo/selección: agrupa los partidos y títulos ya registrados
+      // por el club (o selección) con el que se jugaron/ganaron.
       const byTeam: Record<string, TeamBreakdown> = {}
+      function teamRow(name: string) {
+        return byTeam[name] ?? { name, matches: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, titles: 0 }
+      }
       for (const m of matches) {
         if (!m.club_name) continue
-        const t = byTeam[m.club_name] ?? { name: m.club_name, matches: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0 }
+        const t = teamRow(m.club_name)
         t.matches += 1
         if (m.result === 'W') t.wins += 1
         else if (m.result === 'D') t.draws += 1
         else if (m.result === 'L') t.losses += 1
         t.goalsFor += m.goals_for ?? 0
         byTeam[m.club_name] = t
+      }
+      for (const ti of titles) {
+        if (!ti.club_name) continue
+        const t = teamRow(ti.club_name)
+        t.titles += 1
+        byTeam[ti.club_name] = t
       }
       setTeamBreakdown(Object.values(byTeam).sort((a, b) => b.matches - a.matches))
 
@@ -237,7 +247,13 @@ export function CareerDetailPage() {
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {statCards.map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-4 py-4">
-            <div className={cn('rounded-lg bg-background p-2', color)}>
+            <div
+              className={cn(
+                'rounded-lg bg-background p-2',
+                color,
+                label === 'Títulos' && typeof value === 'number' && value > 0 && 'achievement-glow',
+              )}
+            >
               <Icon className="size-4" />
             </div>
             <div>
@@ -258,7 +274,7 @@ export function CareerDetailPage() {
           <Link
             key={path}
             to={`/careers/${career.id}/${path}`}
-            className="group flex flex-col items-center gap-2 rounded-xl border border-border/50 bg-card px-4 py-5 transition-all hover:border-primary/40 hover:bg-primary/5"
+            className="card-interactive group flex flex-col items-center gap-2 rounded-xl border border-border/50 bg-card px-4 py-5 hover:bg-primary/5"
           >
             <div className={cn('rounded-xl bg-background p-3 transition-colors group-hover:bg-primary/10', color)}>
               <Icon className="size-5" />
@@ -319,9 +335,16 @@ export function CareerDetailPage() {
                       {isNationalTeam && (
                         <Badge variant="default" className="text-[10px]">Selección</Badge>
                       )}
+                      {t.titles > 0 && (
+                        <Badge variant="outline" className="flex items-center gap-1 border-gold/30 bg-gold/15 text-[10px] text-gold">
+                          <Trophy className="size-2.5" /> {t.titles}
+                        </Badge>
+                      )}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {t.matches} PJ · {t.wins}V {t.draws}E {t.losses}D · {t.goalsFor} goles
+                      {t.matches > 0
+                        ? `${t.matches} PJ · ${t.wins}V ${t.draws}E ${t.losses}D · ${t.goalsFor} goles`
+                        : 'Sin partidos registrados'}
                     </p>
                   </div>
                 </div>
@@ -329,7 +352,7 @@ export function CareerDetailPage() {
             })}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Se arma a partir del club que elegís en cada partido registrado.
+            Se arma a partir del club (o selección) que elegís en cada partido y título registrado.
             {career.national_team && ' Elegí tu selección ahí para que también aparezca separada.'}
           </p>
         </div>
