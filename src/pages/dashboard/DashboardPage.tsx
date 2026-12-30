@@ -13,6 +13,7 @@ import { toast } from '@/components/ui/toast'
 import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
 import { useGames } from '@/hooks/useGames'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { supabase } from '@/services/supabase/client'
 import { cn } from '@/utils/cn'
 import { TRANSFER_TYPE_LABEL } from '@/schemas/transfer'
@@ -41,6 +42,7 @@ export function DashboardPage() {
   const { user } = useAuth()
   const { profile } = useProfile()
   const games = useGames()
+  const { clubs, nationalTeams } = useFootballCatalog()
   const [stats, setStats] = useState<Stats>({ careers: 0, titles: 0, matches: 0, wins: 0 })
   const [recentCareers, setRecentCareers] = useState<CareerRow[]>([])
   const [currentSeasons, setCurrentSeasons] = useState<Record<string, SeasonRow>>({})
@@ -58,6 +60,17 @@ export function DashboardPage() {
   const dateLabel = new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })
 
   const gameMap = Object.fromEntries(games.map((g) => [g.id, g.name]))
+  const clubBadgeMap = Object.fromEntries(
+    clubs.filter((c) => c.badge_url).map((c) => [c.name, c.badge_url as string]),
+  )
+  const teamFlagMap = Object.fromEntries(
+    nationalTeams.filter((t) => t.flag_url).map((t) => [t.name, t.flag_url as string]),
+  )
+  function crestFor(career: CareerRow) {
+    const name = currentSeasons[career.id]?.club_name || career.club_name
+    if (!name) return null
+    return clubBadgeMap[name] ?? teamFlagMap[name] ?? null
+  }
 
   useEffect(() => {
     if (!user) return
@@ -289,6 +302,7 @@ export function DashboardPage() {
             <div className="mb-6 grid gap-3 sm:grid-cols-2">
               {recentCareers.map((career) => {
                 const cStats = careerStats[career.id] ?? { matches: 0, wins: 0, losses: 0, goals: 0, yellowCards: 0 }
+                const crestUrl = crestFor(career)
                 return (
                 <div
                   key={career.id}
@@ -296,9 +310,11 @@ export function DashboardPage() {
                 >
                   <div className="px-4 pt-4 pb-3">
                     <div className="flex items-start gap-3">
-                      {/* Badge placeholder */}
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border/50 bg-background">
-                        {career.mode === 'manager' ? (
+                      {/* Escudo del equipo/selección actual, si lo tenemos en el catálogo */}
+                      <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/50 bg-background">
+                        {crestUrl ? (
+                          <img src={crestUrl} alt="" className="h-full w-full object-contain p-1" />
+                        ) : career.mode === 'manager' ? (
                           <Shield className="size-5 text-muted-foreground" />
                         ) : (
                           <User className="size-5 text-muted-foreground" />

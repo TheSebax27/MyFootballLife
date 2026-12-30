@@ -61,7 +61,9 @@ export function AppShell({ children }: AppShellProps) {
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-white">{displayName}</p>
-          <p className="text-[11px] font-semibold tracking-widest text-primary/80 uppercase">Mi panel</p>
+          <span className="mt-0.5 inline-block rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold tracking-widest text-primary uppercase">
+            Mi panel
+          </span>
         </div>
       </Link>
 
