@@ -13,6 +13,7 @@ import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { supabase } from '@/services/supabase/client'
 import { seasonSchema, type SeasonFormValues } from '@/schemas/season'
 import { CatalogSelect } from '@/components/shared/CatalogSelect'
+import { filterClubsByLeague } from '@/utils/catalog'
 import type { SeasonRow } from '@/types/database'
 
 export function SeasonEditPage() {
@@ -22,7 +23,9 @@ export function SeasonEditPage() {
   const [season, setSeason] = useState<SeasonRow | null>(null)
   const [loading, setLoading] = useState(true)
   const [serverError, setServerError] = useState<string | null>(null)
-  const { clubs, loading: catalogLoading } = useFootballCatalog()
+  const { clubs, leagues, loading: catalogLoading } = useFootballCatalog()
+  const clubOptions = filterClubsByLeague(clubs, leagues, career.league_name)
+  const isPlayer = career.mode === 'player'
 
   const {
     register,
@@ -145,14 +148,14 @@ export function SeasonEditPage() {
           optional
           value={clubName ?? ''}
           onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
-          options={clubs.map((c) => ({ id: c.id, name: c.name }))}
+          options={clubOptions.map((c) => ({ id: c.id, name: c.name }))}
           placeholder="Selecciona un club"
           error={errors.club_name?.message}
           loading={catalogLoading}
         />
 
-        {/* Formation */}
-        <div className="space-y-1.5">
+        {/* Formation — solo tiene sentido si diriges al equipo */}
+        {!isPlayer && <div className="space-y-1.5">
           <Label htmlFor="formation">Formación (opcional)</Label>
           <Input
             id="formation"
@@ -162,7 +165,7 @@ export function SeasonEditPage() {
           {errors.formation && (
             <p className="text-sm text-destructive">{errors.formation.message}</p>
           )}
-        </div>
+        </div>}
 
         {/* Status */}
         <div className="space-y-2">

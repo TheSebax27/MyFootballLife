@@ -118,7 +118,8 @@ export function NewTransferPage() {
       ) : (
         <TransferForm
           seasons={seasons}
-          defaultValues={{ to_club_name: currentClub }}
+          currentClub={currentClub}
+          leagueName={career.league_name}
           onSubmit={onManagerSubmit}
           serverError={serverError}
           submitLabel="Crear fichaje"

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ChevronDown } from 'lucide-react'
@@ -6,11 +6,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CatalogSelect } from '@/components/shared/CatalogSelect'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
+import { filterClubsByLeague } from '@/utils/catalog'
 import { transferSchema, TRANSFER_TYPES, TRANSFER_TYPE_LABEL, type TransferFormValues } from '@/schemas/transfer'
 import type { SeasonRow } from '@/types/database'
 
 type Props = {
   defaultValues?: Partial<TransferFormValues>
+  currentClub?: string
+  leagueName?: string | null
   seasons: SeasonRow[]
   onSubmit: (values: TransferFormValues) => Promise<void>
   serverError: string | null
@@ -18,7 +23,21 @@ type Props = {
   onCancel: () => void
 }
 
-export function TransferForm({ defaultValues, seasons, onSubmit, serverError, submitLabel, onCancel }: Props) {
+// Qué lado del movimiento es "tu club" según el tipo (para autocompletarlo)
+const MY_CLUB_SIDE: Partial<Record<TransferFormValues['type'], 'from' | 'to'>> = {
+  purchase: 'to',
+  sale: 'from',
+  loan_in: 'to',
+  loan_out: 'from',
+  free_in: 'to',
+  free_out: 'from',
+  youth_promotion: 'to',
+  retirement: 'from',
+}
+
+export function TransferForm({ defaultValues, currentClub, leagueName, seasons, onSubmit, serverError, submitLabel, onCancel }: Props) {
+  const { clubs, leagues, loading: catalogLoading } = useFootballCatalog()
+  const myClubOptions = filterClubsByLeague(clubs, leagues, leagueName)
   const {
     register,
     handleSubmit,
@@ -41,6 +60,31 @@ export function TransferForm({ defaultValues, seasons, onSubmit, serverError, su
   }, [seasons])
 
   const selectedType = watch('type')
+  const fromClubName = watch('from_club_name')
+  const toClubName = watch('to_club_name')
+
+  // Autocompleta "tu club" en el lado que corresponda según el tipo de movimiento,
+  // y lo mueve de lado si cambias el tipo (ej. de Compra a Venta)
+  const prevTypeRef = useRef(selectedType)
+  useEffect(() => {
+    if (!currentClub) return
+    const side = MY_CLUB_SIDE[selectedType]
+    if (side) {
+      const myField = side === 'to' ? 'to_club_name' : 'from_club_name'
+      const otherField = side === 'to' ? 'from_club_name' : 'to_club_name'
+      if (!watch(myField)) setValue(myField, currentClub, { shouldValidate: false })
+      if (prevTypeRef.current !== selectedType && watch(otherField) === currentClub) {
+        setValue(otherField, '', { shouldValidate: false })
+      }
+    }
+    prevTypeRef.current = selectedType
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedType, currentClub])
+
+  // El lado que es "tu club" se limita a tu liga; el otro club puede ser de cualquier liga
+  const mySide = MY_CLUB_SIDE[selectedType]
+  const fromOptions = mySide === 'from' ? myClubOptions : clubs
+  const toOptions = mySide === 'to' ? myClubOptions : clubs
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
@@ -104,24 +148,28 @@ export function TransferForm({ defaultValues, seasons, onSubmit, serverError, su
 
       {/* Clubs */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="from_club_name">Club de origen (opcional)</Label>
-          <Input
-            id="from_club_name"
-            placeholder="Club vendedor / cedente"
-            aria-invalid={!!errors.from_club_name}
-            {...register('from_club_name')}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="to_club_name">Club de destino (opcional)</Label>
-          <Input
-            id="to_club_name"
-            placeholder="Club comprador / receptor"
-            aria-invalid={!!errors.to_club_name}
-            {...register('to_club_name')}
-          />
-        </div>
+        <CatalogSelect
+          label="Club de origen"
+          optional
+          htmlFor="from_club_name"
+          value={fromClubName ?? ''}
+          onChange={(v) => setValue('from_club_name', v, { shouldValidate: true })}
+          options={fromOptions.map((c) => ({ id: c.id, name: c.name }))}
+          placeholder="Club vendedor / cedente"
+          error={errors.from_club_name?.message}
+          loading={catalogLoading}
+        />
+        <CatalogSelect
+          label="Club de destino"
+          optional
+          htmlFor="to_club_name"
+          value={toClubName ?? ''}
+          onChange={(v) => setValue('to_club_name', v, { shouldValidate: true })}
+          options={toOptions.map((c) => ({ id: c.id, name: c.name }))}
+          placeholder="Club comprador / receptor"
+          error={errors.to_club_name?.message}
+          loading={catalogLoading}
+        />
       </div>
 
       {/* Fee + Currency */}

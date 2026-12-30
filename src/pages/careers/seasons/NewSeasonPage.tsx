@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { supabase } from '@/services/supabase/client'
 import { seasonSchema, type SeasonFormValues } from '@/schemas/season'
 import { CatalogSelect } from '@/components/shared/CatalogSelect'
+import { filterClubsByLeague } from '@/utils/catalog'
 
 function buildLabel(startYear: string): string {
   const year = parseInt(startYear, 10)
@@ -26,8 +27,10 @@ export function NewSeasonPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const currentClub = useCurrentClub(career.id, career.club_name)
-  const { clubs, loading: catalogLoading } = useFootballCatalog()
+  const { clubs, leagues, loading: catalogLoading } = useFootballCatalog()
+  const clubOptions = filterClubsByLeague(clubs, leagues, career.league_name)
   const [serverError, setServerError] = useState<string | null>(null)
+  const isPlayer = career.mode === 'player'
 
   const {
     register,
@@ -40,21 +43,46 @@ export function NewSeasonPage() {
     defaultValues: { status: 'in_progress', label: '', start_year: '' },
   })
 
-  const startYear = watch('start_year')
-  const label = watch('label')
   const clubName = watch('club_name')
+
+  // El label se mantiene en sync con el año mientras el usuario no lo edite a mano
+  const lastAutoLabelRef = useRef('')
 
   useEffect(() => {
     if (currentClub) setValue('club_name', currentClub, { shouldValidate: false })
   }, [currentClub])
 
-  // Auto-fill label when start_year changes and label is still the auto-generated value or empty
-  function handleStartYearBlur() {
-    const autoLabel = buildLabel(startYear)
-    if (!label || label === buildLabel(watch('start_year'))) {
+  // Sugiere el año siguiente a la última temporada registrada en esta carrera
+  useEffect(() => {
+    supabase
+      .from('seasons')
+      .select('start_year')
+      .eq('career_id', career.id)
+      .order('start_year', { ascending: false })
+      .limit(1)
+      .then(({ data }) => {
+        const last = data?.[0]?.start_year
+        if (last) {
+          const nextYear = String(last + 1)
+          setValue('start_year', nextYear, { shouldValidate: false })
+          const autoLabel = buildLabel(nextYear)
+          setValue('label', autoLabel, { shouldValidate: false })
+          lastAutoLabelRef.current = autoLabel
+        }
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [career.id])
+
+  function handleStartYearChange(e: ChangeEvent<HTMLInputElement>) {
+    const autoLabel = buildLabel(e.target.value)
+    const currentLabel = watch('label')
+    if (!currentLabel || currentLabel === lastAutoLabelRef.current) {
       setValue('label', autoLabel, { shouldValidate: false })
+      lastAutoLabelRef.current = autoLabel
     }
   }
+
+  const startYearField = register('start_year')
 
   async function onSubmit(values: SeasonFormValues) {
     if (!user) return
@@ -99,9 +127,11 @@ export function NewSeasonPage() {
             id="start_year"
             placeholder="2024"
             aria-invalid={!!errors.start_year}
-            {...register('start_year', {
-              onBlur: handleStartYearBlur,
-            })}
+            {...startYearField}
+            onChange={(e) => {
+              startYearField.onChange(e)
+              handleStartYearChange(e)
+            }}
           />
           {errors.start_year && (
             <p className="text-sm text-destructive">{errors.start_year.message}</p>
@@ -133,14 +163,14 @@ export function NewSeasonPage() {
           optional
           value={clubName ?? ''}
           onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
-          options={clubs.map((c) => ({ id: c.id, name: c.name }))}
+          options={clubOptions.map((c) => ({ id: c.id, name: c.name }))}
           placeholder="Selecciona un club"
           error={errors.club_name?.message}
           loading={catalogLoading}
         />
 
-        {/* Formation */}
-        <div className="space-y-1.5">
+        {/* Formation — solo tiene sentido si diriges al equipo */}
+        {!isPlayer && <div className="space-y-1.5">
           <Label htmlFor="formation">Formación (opcional)</Label>
           <Input
             id="formation"
@@ -150,7 +180,7 @@ export function NewSeasonPage() {
           {errors.formation && (
             <p className="text-sm text-destructive">{errors.formation.message}</p>
           )}
-        </div>
+        </div>}
 
         {/* Status */}
         <div className="space-y-2">

@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { LogOut, LayoutDashboard, Briefcase, BarChart2, Users, Menu, X } from 'lucide-react'
+import { LogOut, LayoutDashboard, Briefcase, BarChart2, Users, Menu, X, ShieldCheck } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
@@ -29,16 +29,26 @@ export function AppShell({ children }: AppShellProps) {
     { to: '/careers', label: 'Carreras', icon: Briefcase },
     { to: '/stats', label: 'Estadísticas', icon: BarChart2 },
     { to: '/community', label: 'Comunidad', icon: Users, disabled: true },
+    ...(profile?.is_admin ? [{ to: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
   ]
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="sticky top-0 z-40 border-b border-primary/30 bg-card/90 backdrop-blur-md">
+      <header className="relative sticky top-0 z-40 border-b border-primary/25 bg-card/90 backdrop-blur-md shadow-[0_1px_0_0_rgba(0,0,0,0.3)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-px"
+          style={{ background: 'linear-gradient(to right, transparent, color-mix(in oklch, var(--primary) 70%, transparent) 50%, transparent)' }}
+        />
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4">
           {/* Logo + nav */}
           <div className="flex items-center gap-6">
-            <Link to="/dashboard" className="flex items-center gap-2">
-              <img src="/images/logo.webp" alt="MyFootballLife" className="h-8 w-auto object-contain" />
+            <Link to="/dashboard" className="group flex items-center gap-2">
+              <img
+                src="/images/logo.webp"
+                alt="MyFootballLife"
+                className="h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+              />
             </Link>
 
             <nav className="hidden items-center gap-0.5 md:flex">
@@ -54,9 +64,9 @@ export function AppShell({ children }: AppShellProps) {
                     to={disabled ? '#' : to}
                     onClick={disabled ? (e) => e.preventDefault() : undefined}
                     className={cn(
-                      'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                      'relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                       active
-                        ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
+                        ? 'bg-primary/15 text-primary font-semibold'
                         : disabled
                         ? 'cursor-default text-muted-foreground/40'
                         : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -69,6 +79,9 @@ export function AppShell({ children }: AppShellProps) {
                       <span className="rounded bg-muted px-1 py-0.5 text-[10px] font-medium text-muted-foreground/60">
                         Soon
                       </span>
+                    )}
+                    {active && (
+                      <span className="absolute inset-x-2 -bottom-[9px] h-0.5 rounded-full bg-primary" />
                     )}
                   </Link>
                 )

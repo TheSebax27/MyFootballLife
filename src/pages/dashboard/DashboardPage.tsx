@@ -143,7 +143,7 @@ export function DashboardPage() {
     { label: 'Carreras', value: stats.careers, icon: Briefcase, color: 'text-primary' },
     { label: 'Partidos', value: stats.matches, icon: Gamepad2, color: 'text-blue-400' },
     { label: 'Victorias', value: stats.wins, icon: TrendingUp, color: 'text-emerald-400' },
-    { label: 'Títulos', value: stats.titles, icon: Trophy, color: 'text-yellow-400' },
+    { label: 'Títulos', value: stats.titles, icon: Trophy, color: 'text-gold' },
   ]
 
   return (
@@ -183,9 +183,9 @@ export function DashboardPage() {
             {statCards.map(({ label, value, icon: Icon, color }) => (
               <div
                 key={label}
-                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-4 py-4"
+                className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-4 py-4 transition-colors hover:border-primary/30"
               >
-                <div className={cn('rounded-lg bg-background p-2.5', color)}>
+                <div className={cn('rounded-lg bg-background/80 p-2.5 ring-1 ring-border/50', color)}>
                   <Icon className="size-5" />
                 </div>
                 <div>
@@ -223,7 +223,7 @@ export function DashboardPage() {
                 return (
                 <div
                   key={career.id}
-                  className="overflow-hidden rounded-xl border border-border/50 bg-card"
+                  className="overflow-hidden rounded-xl border border-border/50 bg-card transition-all hover:border-primary/30 hover:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4)]"
                 >
                   <div className="px-4 pt-4 pb-3">
                     <div className="flex items-start gap-3">

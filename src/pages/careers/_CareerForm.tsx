@@ -12,6 +12,7 @@ import { careerSchema, type CareerFormValues } from '@/schemas/career'
 import { cn } from '@/utils/cn'
 import { COUNTRIES } from '@/constants/countries'
 import { CatalogSelect } from '@/components/shared/CatalogSelect'
+import { filterClubsByLeague } from '@/utils/catalog'
 
 type CareerFormProps = {
   defaultValues?: Partial<CareerFormValues>
@@ -51,9 +52,7 @@ export function CareerForm({ defaultValues, lockedMode, hideNationalTeam, onSubm
   const nationalTeam = watch('national_team')
 
   const matchedLeague = leagues.find((l) => l.name === leagueName)
-  const clubOptions = matchedLeague
-    ? clubs.filter((c) => c.league_id === matchedLeague.id)
-    : clubs
+  const clubOptions = filterClubsByLeague(clubs, leagues, leagueName)
 
   // Solo limpiamos el club cuando la liga cambia a una liga distinta del catálogo
   // (no en cada tecla mientras se escribe texto libre, que no matchea ninguna liga).

@@ -99,6 +99,7 @@ export function TransferEditPage() {
       <TransferForm
         defaultValues={defaultValues}
         seasons={seasons}
+        leagueName={career.league_name}
         onSubmit={onSubmit}
         serverError={serverError}
         submitLabel="Guardar cambios"

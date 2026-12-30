@@ -13,23 +13,25 @@
   --card-foreground: oklch(0.96 0.005 150);
   --popover: oklch(0.2 0.02 160);
   --popover-foreground: oklch(0.96 0.005 150);
-  --primary: oklch(0.68 0.17 150);
-  --primary-foreground: oklch(0.16 0.02 160);
+  --primary: oklch(0.72 0.19 149);
+  --primary-foreground: oklch(0.14 0.02 160);
   --secondary: oklch(0.26 0.02 160);
   --secondary-foreground: oklch(0.96 0.005 150);
   --muted: oklch(0.26 0.02 160);
   --muted-foreground: oklch(0.7 0.02 160);
-  --accent: oklch(0.3 0.04 155);
+  --accent: oklch(0.31 0.045 155);
   --accent-foreground: oklch(0.96 0.005 150);
   --destructive: oklch(0.65 0.2 25);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.68 0.17 150);
-  --chart-1: oklch(0.68 0.17 150);
-  --chart-2: oklch(0.62 0.15 85);
-  --chart-3: oklch(0.55 0.15 250);
-  --chart-4: oklch(0.6 0.2 25);
-  --chart-5: oklch(0.55 0.18 310);
+  --ring: oklch(0.72 0.19 149);
+  --gold: oklch(0.8 0.15 90);
+  --gold-foreground: oklch(0.2 0.03 90);
+  --chart-1: oklch(0.72 0.19 149);
+  --chart-2: oklch(0.8 0.15 90);
+  --chart-3: oklch(0.6 0.18 250);
+  --chart-4: oklch(0.65 0.2 25);
+  --chart-5: oklch(0.6 0.18 310);
 }
 
 .dark {
@@ -39,18 +41,20 @@
   --card-foreground: oklch(0.96 0.005 150);
   --popover: oklch(0.2 0.02 160);
   --popover-foreground: oklch(0.96 0.005 150);
-  --primary: oklch(0.68 0.17 150);
-  --primary-foreground: oklch(0.16 0.02 160);
+  --primary: oklch(0.72 0.19 149);
+  --primary-foreground: oklch(0.14 0.02 160);
   --secondary: oklch(0.26 0.02 160);
   --secondary-foreground: oklch(0.96 0.005 150);
   --muted: oklch(0.26 0.02 160);
   --muted-foreground: oklch(0.7 0.02 160);
-  --accent: oklch(0.3 0.04 155);
+  --accent: oklch(0.31 0.045 155);
   --accent-foreground: oklch(0.96 0.005 150);
   --destructive: oklch(0.65 0.2 25);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.68 0.17 150);
+  --ring: oklch(0.72 0.19 149);
+  --gold: oklch(0.8 0.15 90);
+  --gold-foreground: oklch(0.2 0.03 90);
 }
 
 @theme inline {
@@ -72,6 +76,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -114,5 +120,33 @@
     -webkit-text-fill-color: oklch(0.96 0.005 150) !important;
     caret-color: oklch(0.96 0.005 150);
     transition: background-color 5000s ease-in-out 0s;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 35%, transparent);
+    color: var(--foreground);
+  }
+
+  /* Dark scrollbar, consistent with the theme (instead of the OS default) */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--foreground) 18%, transparent);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--primary) 40%, transparent);
+    background-clip: padding-box;
+  }
+  * {
+    scrollbar-color: color-mix(in oklch, var(--foreground) 18%, transparent) transparent;
+    scrollbar-width: thin;
   }
 }

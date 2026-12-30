@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ChevronDown } from 'lucide-react'
@@ -8,20 +8,24 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CatalogSelect } from '@/components/shared/CatalogSelect'
 import { useFootballCatalog } from '@/hooks/useFootballCatalog'
+import { filterClubsByLeague } from '@/utils/catalog'
 import { matchSchema, type MatchFormValues } from '@/schemas/match'
 import type { SeasonRow } from '@/types/database'
 
 type Props = {
   defaultValues?: Partial<MatchFormValues>
   seasons: SeasonRow[]
+  leagueName?: string | null
   onSubmit: (values: MatchFormValues) => Promise<void>
   serverError: string | null
   submitLabel: string
   onCancel: () => void
 }
 
-export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submitLabel, onCancel }: Props) {
-  const { clubs, competitions, loading: catalogLoading } = useFootballCatalog()
+export function MatchForm({ defaultValues, seasons, leagueName, onSubmit, serverError, submitLabel, onCancel }: Props) {
+  const { clubs, leagues, competitions, loading: catalogLoading } = useFootballCatalog()
+  // "Tu club" se limita a la liga de la carrera; el rival puede ser de cualquier liga/copa/torneo
+  const myClubOptions = filterClubsByLeague(clubs, leagues, leagueName)
   const {
     register,
     handleSubmit,
@@ -49,6 +53,20 @@ export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submi
   const competitionName = watch('competition_name')
   const clubName = watch('club_name')
   const opponentName = watch('opponent_name')
+  const seasonId = watch('season_id')
+
+  // La temporada ya sabe en qué club jugabas: no hagas que el usuario lo vuelva a elegir en cada partido
+  const autoClubRef = useRef('')
+  useEffect(() => {
+    const seasonClub = seasons.find((s) => s.id === seasonId)?.club_name
+    if (!seasonClub) return
+    const currentClub = watch('club_name')
+    if (!currentClub || currentClub === autoClubRef.current) {
+      setValue('club_name', seasonClub, { shouldValidate: false })
+      autoClubRef.current = seasonClub
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seasonId])
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
@@ -221,7 +239,7 @@ export function MatchForm({ defaultValues, seasons, onSubmit, serverError, submi
         htmlFor="club_name"
         value={clubName ?? ''}
         onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
-        options={clubs.map((c) => ({ id: c.id, name: c.name }))}
+        options={myClubOptions.map((c) => ({ id: c.id, name: c.name }))}
         placeholder="Selecciona un club"
         error={errors.club_name?.message}
         loading={catalogLoading}

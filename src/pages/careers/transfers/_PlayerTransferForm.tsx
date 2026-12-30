@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CatalogSelect } from '@/components/shared/CatalogSelect'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import {
   playerTransferSchema,
   PLAYER_TRANSFER_TYPES,
@@ -26,6 +28,7 @@ type Props = {
 }
 
 export function PlayerTransferForm({ defaultValues, seasons, onSubmit, serverError, submitLabel, onCancel }: Props) {
+  const { clubs, loading: catalogLoading } = useFootballCatalog()
   const {
     register,
     handleSubmit,
@@ -50,6 +53,7 @@ export function PlayerTransferForm({ defaultValues, seasons, onSubmit, serverErr
 
   const type = watch('type')
   const wageFrequency = watch('wage_frequency')
+  const toClubName = watch('to_club_name')
   const showFeeFields = type === 'player_transfer'
   const showClub = type !== 'player_retirement'
 
@@ -101,17 +105,17 @@ export function PlayerTransferForm({ defaultValues, seasons, onSubmit, serverErr
 
       {/* Equipo destino */}
       {showClub && (
-        <div className="space-y-1.5">
-          <Label htmlFor="to_club_name">
-            {type === 'player_loan' ? 'Club cedente / destino' : 'Equipo al que vas'}{' '}
-            <span className="text-xs text-muted-foreground">(opcional)</span>
-          </Label>
-          <Input
-            id="to_club_name"
-            placeholder="Ej. Real Madrid, Manchester City..."
-            {...register('to_club_name')}
-          />
-        </div>
+        <CatalogSelect
+          label={type === 'player_loan' ? 'Club cedente / destino' : 'Equipo al que vas'}
+          optional
+          htmlFor="to_club_name"
+          value={toClubName ?? ''}
+          onChange={(v) => setValue('to_club_name', v, { shouldValidate: true })}
+          options={clubs.map((c) => ({ id: c.id, name: c.name }))}
+          placeholder="Ej. Real Madrid, Manchester City..."
+          error={errors.to_club_name?.message}
+          loading={catalogLoading}
+        />
       )}
 
       {/* Traspaso: monto + sueldo */}
