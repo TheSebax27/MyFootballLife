@@ -16,16 +16,21 @@ type Props = {
   defaultValues?: Partial<MatchFormValues>
   seasons: SeasonRow[]
   leagueName?: string | null
+  nationalTeamName?: string | null
   onSubmit: (values: MatchFormValues) => Promise<void>
   serverError: string | null
   submitLabel: string
   onCancel: () => void
 }
 
-export function MatchForm({ defaultValues, seasons, leagueName, onSubmit, serverError, submitLabel, onCancel }: Props) {
+export function MatchForm({ defaultValues, seasons, leagueName, nationalTeamName, onSubmit, serverError, submitLabel, onCancel }: Props) {
   const { clubs, leagues, competitions, loading: catalogLoading } = useFootballCatalog()
-  // "Tu club" se limita a la liga de la carrera; el rival puede ser de cualquier liga/copa/torneo
-  const myClubOptions = filterClubsByLeague(clubs, leagues, leagueName)
+  // "Tu club" se limita a la liga de la carrera; el rival puede ser de cualquier liga/copa/torneo.
+  // Si la carrera tiene selección, también se puede elegir como "club" del partido.
+  const myClubOptions = filterClubsByLeague(clubs, leagues, leagueName).map((c) => ({ id: c.id, name: c.name }))
+  if (nationalTeamName && !myClubOptions.some((o) => o.name === nationalTeamName)) {
+    myClubOptions.push({ id: 'national-team', name: nationalTeamName })
+  }
   const {
     register,
     handleSubmit,
@@ -239,7 +244,7 @@ export function MatchForm({ defaultValues, seasons, leagueName, onSubmit, server
         htmlFor="club_name"
         value={clubName ?? ''}
         onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
-        options={myClubOptions.map((c) => ({ id: c.id, name: c.name }))}
+        options={myClubOptions}
         placeholder="Selecciona un club"
         error={errors.club_name?.message}
         loading={catalogLoading}

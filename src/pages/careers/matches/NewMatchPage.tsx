@@ -78,6 +78,7 @@ export function NewMatchPage() {
         <MatchForm
           seasons={seasons}
           leagueName={career.league_name}
+          nationalTeamName={career.national_team}
           onSubmit={onSubmit}
           serverError={serverError}
           submitLabel="Crear partido"

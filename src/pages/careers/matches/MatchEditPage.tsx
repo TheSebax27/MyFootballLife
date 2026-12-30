@@ -102,6 +102,7 @@ export function MatchEditPage() {
         defaultValues={defaultValues}
         seasons={seasons}
         leagueName={career.league_name}
+        nationalTeamName={career.national_team}
         onSubmit={onSubmit}
         serverError={serverError}
         submitLabel="Guardar cambios"

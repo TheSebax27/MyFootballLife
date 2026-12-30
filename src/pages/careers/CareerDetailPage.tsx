@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   Pencil, Archive, Trash2, Share2,
   CalendarDays, Gamepad2, Trophy, TrendingUp,
-  ArrowLeftRight, Users, BarChart2, Star, Target, Square,
+  ArrowLeftRight, Users, BarChart2, Star, Target, Square, Flag, Shield,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -26,6 +26,8 @@ type CareerStats = {
   yellow_cards: number
 }
 
+type TeamBreakdown = { name: string; matches: number; wins: number; draws: number; losses: number; goalsFor: number }
+
 export function CareerDetailPage() {
   const { career, refreshCareer } = useCareer()
   const { user } = useAuth()
@@ -35,6 +37,7 @@ export function CareerDetailPage() {
   const [shareOpen, setShareOpen] = useState(false)
   const [stats, setStats] = useState<CareerStats | null>(null)
   const [currentSeason, setCurrentSeason] = useState<SeasonRow | null>(null)
+  const [teamBreakdown, setTeamBreakdown] = useState<TeamBreakdown[]>([])
 
   useEffect(() => {
     async function load() {
@@ -46,7 +49,7 @@ export function CareerDetailPage() {
         { data: matchEvents },
       ] = await Promise.all([
         supabase.from('seasons').select('id', { count: 'exact', head: true }).eq('career_id', career.id),
-        supabase.from('matches').select('result, goals_for').eq('career_id', career.id),
+        supabase.from('matches').select('result, goals_for, club_name').eq('career_id', career.id),
         supabase.from('career_titles').select('id', { count: 'exact', head: true }).eq('career_id', career.id),
         supabase.from('seasons').select('*').eq('career_id', career.id).order('start_year', { ascending: false }).limit(5),
         supabase.from('match_events').select('event_type').eq('career_id', career.id).in('event_type', ['goal', 'yellow_card']),
@@ -65,6 +68,21 @@ export function CareerDetailPage() {
         goals,
         yellow_cards: yellowCards,
       })
+
+      // Resumen por equipo/selección: agrupa los partidos ya registrados por el club
+      // (o selección) con el que se jugaron ese día.
+      const byTeam: Record<string, TeamBreakdown> = {}
+      for (const m of matches) {
+        if (!m.club_name) continue
+        const t = byTeam[m.club_name] ?? { name: m.club_name, matches: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0 }
+        t.matches += 1
+        if (m.result === 'W') t.wins += 1
+        else if (m.result === 'D') t.draws += 1
+        else if (m.result === 'L') t.losses += 1
+        t.goalsFor += m.goals_for ?? 0
+        byTeam[m.club_name] = t
+      }
+      setTeamBreakdown(Object.values(byTeam).sort((a, b) => b.matches - a.matches))
 
       const seasons = seasonRows ?? []
       const active = seasons.find((s) => s.status === 'in_progress') ?? seasons[0] ?? null
@@ -178,6 +196,12 @@ export function CareerDetailPage() {
           </div>
           <h1 className="text-3xl font-bold tracking-tight">{career.name}</h1>
           {career.manager_name && <p className="text-muted-foreground">{career.manager_name}</p>}
+          {career.national_team && (
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Flag className="size-3.5 text-primary" />
+              Selección: <span className="font-medium text-foreground">{career.national_team}</span>
+            </p>
+          )}
           {career.description && (
             <p className="max-w-xl text-sm text-muted-foreground">{career.description}</p>
           )}
@@ -267,6 +291,47 @@ export function CareerDetailPage() {
             </span>
             <span className="text-lg font-bold text-emerald-400">{stats.wins}</span>
           </div>
+        </div>
+      )}
+
+      {/* Resumen por equipo y selección */}
+      {teamBreakdown.length > 0 && (
+        <div className="mt-8">
+          <div className="mb-2 flex items-center gap-2">
+            <span className="font-black text-primary">//</span>
+            <h2 className="text-base font-bold">Resumen por equipo y selección</h2>
+          </div>
+          <div className="divide-y divide-border/40 overflow-hidden rounded-xl border border-border/50 bg-card">
+            {teamBreakdown.map((t) => {
+              const isNationalTeam = !!career.national_team && t.name === career.national_team
+              return (
+                <div key={t.name} className="flex items-center gap-3 px-4 py-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background ring-1 ring-border/50">
+                    {isNationalTeam ? (
+                      <Flag className="size-4 text-primary" />
+                    ) : (
+                      <Shield className="size-4 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+                      {t.name}
+                      {isNationalTeam && (
+                        <Badge variant="default" className="text-[10px]">Selección</Badge>
+                      )}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t.matches} PJ · {t.wins}V {t.draws}E {t.losses}D · {t.goalsFor} goles
+                    </p>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Se arma a partir del club que elegís en cada partido registrado.
+            {career.national_team && ' Elegí tu selección ahí para que también aparezca separada.'}
+          </p>
         </div>
       )}
       </div>
