@@ -331,7 +331,6 @@ export function GlobalStatisticsPage() {
             <section>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-bold">
-                  <span className="font-black text-primary">//</span>
                   Todas las carreras
                 </h2>
                 <div className="flex items-center gap-1 text-xs">

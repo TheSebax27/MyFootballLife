@@ -288,7 +288,6 @@ export function CareerDetailPage() {
 
       {/* Quick nav */}
       <div className="mb-2 flex items-center gap-2">
-        <span className="font-black text-primary">//</span>
         <h2 className="text-base font-bold">Secciones</h2>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -336,7 +335,6 @@ export function CareerDetailPage() {
       {teamBreakdown.length > 0 && (
         <div className="mt-8">
           <div className="mb-2 flex items-center gap-2">
-            <span className="font-black text-primary">//</span>
             <h2 className="text-base font-bold">Resumen por equipo y selección</h2>
           </div>
           <div className="divide-y divide-border/40 overflow-hidden rounded-xl border border-border/50 bg-card">

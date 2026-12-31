@@ -243,7 +243,6 @@ function PlayerStatsView({ careerId, filter, showCleanSheets }: {
       {hasMatches && (
         <section>
           <div className="mb-4 flex items-center gap-2">
-            <span className="font-black text-primary">//</span>
             <h2 className="text-base font-bold">Desde partidos registrados</h2>
           </div>
           <StatsTable rows={matchRows} showCleanSheets={showCleanSheets} />
@@ -252,7 +251,6 @@ function PlayerStatsView({ careerId, filter, showCleanSheets }: {
       {hasManual && (
         <section>
           <div className="mb-4 flex items-center gap-2">
-            <span className="font-black text-primary">//</span>
             <h2 className="text-base font-bold">Registros manuales</h2>
           </div>
           <StatsTable

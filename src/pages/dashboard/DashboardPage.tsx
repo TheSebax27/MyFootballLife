@@ -285,7 +285,6 @@ export function DashboardPage() {
           {/* Recent careers */}
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold">
-              <span className="font-black text-primary">//</span>
               Carreras recientes
             </h2>
             {recentCareers.length > 0 && (
@@ -486,7 +485,6 @@ export function DashboardPage() {
           <div>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-base font-bold">
-                <span className="font-black text-primary">//</span>
                 Última actividad
               </h2>
             </div>
