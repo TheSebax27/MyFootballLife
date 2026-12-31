@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { CareerForm } from './_CareerForm'
@@ -57,7 +57,10 @@ function ModeSelector({ onSelect }: { onSelect: (mode: Mode) => void }) {
 export function NewCareerPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [mode, setMode] = useState<Mode | null>(null)
+  const [searchParams] = useSearchParams()
+  const modeParam = searchParams.get('mode')
+  const initialMode: Mode | null = modeParam === 'player' || modeParam === 'manager' ? modeParam : null
+  const [mode, setMode] = useState<Mode | null>(initialMode)
   const [serverError, setServerError] = useState<string | null>(null)
 
   async function handleSubmit(values: CareerFormValues) {

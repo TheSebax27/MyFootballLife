@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Trophy, Target, TrendingUp, Gamepad2, BarChart2 } from 'lucide-react'
+import { Trophy, Target, TrendingUp, Gamepad2, BarChart2, Briefcase, Download } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { PageSpinner } from '@/components/ui/spinner'
 import { useAuth } from '@/hooks/useAuth'
 import { useGames } from '@/hooks/useGames'
@@ -25,18 +27,31 @@ type CareerAgg = {
   titles: number
 }
 
+type MatchRaw = { career_id: string; result: 'W' | 'D' | 'L'; goals_for: number; goals_against: number; created_at: string }
+type TitleRaw = { career_id: string; competition_name: string; created_at: string }
+
 type SortKey = 'goalsFor' | 'wins' | 'titles' | 'matches'
+type Period = 'all' | '30d' | '365d'
 
-const EMPTY_AGG = { matches: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, titles: 0 }
+const PERIOD_LABEL: Record<Period, string> = {
+  all: 'Todo el tiempo',
+  '30d': 'Últimos 30 días',
+  '365d': 'Último año',
+}
 
-function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: string | number; color?: string }) {
+const PERIOD_DAYS: Record<Period, number | null> = { all: null, '30d': 30, '365d': 365 }
+
+function StatCard({
+  icon, label, value, caption, color,
+}: { icon: React.ReactNode; label: string; value: string | number; caption?: string; color?: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-4 py-4">
-      <div className={cn('rounded-lg bg-background p-2.5', color)}>{icon}</div>
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-card px-4 py-4">
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
         <p className={cn('text-2xl font-bold tabular-nums', color)}>{value}</p>
+        {caption && <p className="mt-0.5 text-[11px] text-muted-foreground">{caption}</p>}
       </div>
+      <div className={cn('shrink-0 rounded-lg bg-background p-2.5', color)}>{icon}</div>
     </div>
   )
 }
@@ -76,12 +91,20 @@ function RankBar({ rows, valueKey, color, format }: {
   )
 }
 
+function csvEscape(value: string | number) {
+  const s = String(value)
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
+
 export function GlobalStatisticsPage() {
   const { user } = useAuth()
   const games = useGames()
-  const [rows, setRows] = useState<CareerAgg[]>([])
+  const [careerList, setCareerList] = useState<CareerRow[]>([])
+  const [matchRows, setMatchRows] = useState<MatchRaw[]>([])
+  const [titleRows, setTitleRows] = useState<TitleRaw[]>([])
   const [loading, setLoading] = useState(true)
   const [sortKey, setSortKey] = useState<SortKey>('goalsFor')
+  const [period, setPeriod] = useState<Period>('all')
 
   useEffect(() => {
     if (!user) return
@@ -92,63 +115,102 @@ export function GlobalStatisticsPage() {
         .eq('owner_id', user!.id)
         .order('created_at', { ascending: false })
 
-      const careerList = (careers as CareerRow[]) ?? []
-      const ids = careerList.map((c) => c.id)
+      const list = (careers as CareerRow[]) ?? []
+      setCareerList(list)
 
-      const agg: Record<string, CareerAgg> = {}
-      for (const c of careerList) {
-        agg[c.id] = {
-          id: c.id,
-          name: c.name,
-          mode: c.mode,
-          gameName: games.find((g) => g.id === c.game_id)?.name,
-          ...EMPTY_AGG,
-        }
+      const ids = list.map((c) => c.id)
+      if (ids.length === 0) {
+        setLoading(false)
+        return
       }
 
-      if (ids.length > 0) {
-        const [{ data: matchRows }, { data: titleRows }] = await Promise.all([
-          supabase.from('matches').select('career_id, result, goals_for, goals_against').in('career_id', ids),
-          supabase.from('career_titles').select('career_id').in('career_id', ids),
-        ])
-
-        for (const m of matchRows ?? []) {
-          const a = agg[m.career_id]
-          if (!a) continue
-          a.matches += 1
-          if (m.result === 'W') a.wins += 1
-          else if (m.result === 'D') a.draws += 1
-          else if (m.result === 'L') a.losses += 1
-          a.goalsFor += m.goals_for ?? 0
-          a.goalsAgainst += m.goals_against ?? 0
-        }
-        for (const t of titleRows ?? []) {
-          const a = agg[t.career_id]
-          if (a) a.titles += 1
-        }
-      }
-
-      setRows(Object.values(agg))
+      const [{ data: m }, { data: t }] = await Promise.all([
+        supabase.from('matches').select('career_id, result, goals_for, goals_against, created_at').in('career_id', ids),
+        supabase.from('career_titles').select('career_id, competition_name, created_at').in('career_id', ids),
+      ])
+      setMatchRows((m as MatchRaw[]) ?? [])
+      setTitleRows((t as TitleRaw[]) ?? [])
       setLoading(false)
     }
     load()
-  }, [user?.id, games])
+  }, [user?.id])
+
+  const cutoff = useMemo(() => {
+    const days = PERIOD_DAYS[period]
+    return days ? Date.now() - days * 86400000 : null
+  }, [period])
+
+  const rows = useMemo<CareerAgg[]>(() => {
+    const agg: Record<string, CareerAgg> = {}
+    for (const c of careerList) {
+      agg[c.id] = {
+        id: c.id,
+        name: c.name,
+        mode: c.mode,
+        gameName: games.find((g) => g.id === c.game_id)?.name,
+        matches: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, titles: 0,
+      }
+    }
+    for (const m of matchRows) {
+      if (cutoff && new Date(m.created_at).getTime() < cutoff) continue
+      const a = agg[m.career_id]
+      if (!a) continue
+      a.matches += 1
+      if (m.result === 'W') a.wins += 1
+      else if (m.result === 'D') a.draws += 1
+      else if (m.result === 'L') a.losses += 1
+      a.goalsFor += m.goals_for ?? 0
+      a.goalsAgainst += m.goals_against ?? 0
+    }
+    for (const t of titleRows) {
+      if (cutoff && new Date(t.created_at).getTime() < cutoff) continue
+      const a = agg[t.career_id]
+      if (a) a.titles += 1
+    }
+    return Object.values(agg)
+  }, [careerList, matchRows, titleRows, games, cutoff])
+
+  const latestTitle = useMemo(() => {
+    const inRange = cutoff ? titleRows.filter((t) => new Date(t.created_at).getTime() >= cutoff) : titleRows
+    return [...inRange].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0]
+  }, [titleRows, cutoff])
 
   const totals = useMemo(
     () =>
       rows.reduce(
         (acc, r) => ({
           careers: acc.careers + 1,
+          activeCareers: acc.activeCareers + (careerList.find((c) => c.id === r.id)?.status === 'active' ? 1 : 0),
           matches: acc.matches + r.matches,
           goals: acc.goals + r.goalsFor,
           titles: acc.titles + r.titles,
         }),
-        { careers: 0, matches: 0, goals: 0, titles: 0 },
+        { careers: 0, activeCareers: 0, matches: 0, goals: 0, titles: 0 },
       ),
-    [rows],
+    [rows, careerList],
   )
 
+  const goalsPerMatch = totals.matches > 0 ? (totals.goals / totals.matches).toFixed(1) : '0.0'
+  const matchesPerCareer = totals.careers > 0 ? (totals.matches / totals.careers).toFixed(1) : '0.0'
+
   const sortedRows = useMemo(() => [...rows].sort((a, b) => b[sortKey] - a[sortKey]), [rows, sortKey])
+
+  function exportReport() {
+    const header = ['Carrera', 'Modo', 'Juego', 'PJ', 'V', 'E', 'D', 'GF', 'GC', 'Titulos']
+    const lines = sortedRows.map((r) =>
+      [r.name, MODE_LABEL[r.mode] ?? r.mode, r.gameName ?? '', r.matches, r.wins, r.draws, r.losses, r.goalsFor, r.goalsAgainst, r.titles]
+        .map(csvEscape)
+        .join(','),
+    )
+    const csv = [header.join(','), ...lines].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `estadisticas-myfootballlife-${period}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   const SORT_OPTIONS: { key: SortKey; label: string }[] = [
     { key: 'goalsFor', label: 'Goles' },
@@ -160,9 +222,32 @@ export function GlobalStatisticsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold tracking-tight">Estadísticas globales</h1>
-          <p className="mt-1 text-muted-foreground">Compara goles, victorias y títulos entre todas tus carreras.</p>
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Estadísticas globales</h1>
+            <p className="mt-1 text-muted-foreground">Compara goles, victorias y títulos entre todas tus carreras.</p>
+          </div>
+          {!loading && rows.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={exportReport} className="gap-1.5">
+                <Download className="size-3.5" />
+                Exportar reporte
+              </Button>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="hidden sm:inline">Filtrar período:</span>
+                <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{PERIOD_LABEL.all}</SelectItem>
+                    <SelectItem value="30d">{PERIOD_LABEL['30d']}</SelectItem>
+                    <SelectItem value="365d">{PERIOD_LABEL['365d']}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
         </div>
 
         {loading ? (
@@ -184,10 +269,34 @@ export function GlobalStatisticsPage() {
           <div className="space-y-10">
             {/* Totales */}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard icon={<Trophy className="size-5" />} label="Carreras" value={totals.careers} color="text-primary" />
-              <StatCard icon={<Gamepad2 className="size-5" />} label="Partidos" value={totals.matches} color="text-blue-400" />
-              <StatCard icon={<Target className="size-5" />} label="Goles" value={totals.goals} color="text-emerald-400" />
-              <StatCard icon={<Trophy className="size-5" />} label="Títulos" value={totals.titles} color="text-yellow-400" />
+              <StatCard
+                icon={<Briefcase className="size-5" />}
+                label="Carreras"
+                value={totals.careers}
+                caption={`${totals.activeCareers} activa${totals.activeCareers === 1 ? '' : 's'}`}
+                color="text-primary"
+              />
+              <StatCard
+                icon={<Gamepad2 className="size-5" />}
+                label="Partidos"
+                value={totals.matches}
+                caption={`${matchesPerCareer} por carrera`}
+                color="text-blue-400"
+              />
+              <StatCard
+                icon={<Target className="size-5" />}
+                label="Goles"
+                value={totals.goals}
+                caption={`${goalsPerMatch} por partido`}
+                color="text-emerald-400"
+              />
+              <StatCard
+                icon={<Trophy className="size-5" />}
+                label="Títulos"
+                value={totals.titles}
+                caption={latestTitle ? latestTitle.competition_name : 'Sin títulos en el período'}
+                color="text-yellow-400"
+              />
             </div>
 
             {/* Rankings */}
@@ -284,7 +393,7 @@ export function GlobalStatisticsPage() {
                 </table>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                PJ = Partidos · V/E/D = Victoria/Empate/Derrota · GF/GC = Goles a favor/en contra
+                PJ = Partidos jugados · V/E/D = Victoria/Empate/Derrota · GF/GC = Goles a favor/en contra
               </p>
             </section>
           </div>
