@@ -202,10 +202,10 @@ export function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="flex h-[calc(100svh-3.5rem)] md:h-svh">
+      <div className="flex">
 
-        {/* ── Left: scrollable content ── */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 lg:px-8">
+        {/* ── Left: content ── */}
+        <div className="flex-1 px-6 py-6 lg:px-8">
 
           {/* Header */}
           <div className="mb-6 flex items-start justify-between gap-4">
@@ -565,7 +565,7 @@ export function DashboardPage() {
         </div>
 
         {/* ── Right panel: player (integrated, no bg) ── */}
-        <div className="relative hidden w-[380px] shrink-0 lg:block xl:w-[440px]">
+        <div className="relative hidden w-[380px] shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-svh lg:self-start xl:w-[440px]">
 
           {/* Green diagonal swoosh — right edge accent */}
           <div
