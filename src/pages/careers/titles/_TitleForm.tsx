@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { CatalogSelect } from '@/components/shared/CatalogSelect'
 import { useFootballCatalog } from '@/hooks/useFootballCatalog'
-import { filterClubsByLeague } from '@/utils/catalog'
+import { filterClubsByLeague, filterCompetitionsByConfederation } from '@/utils/catalog'
 
 interface Props {
   defaultValues?: Partial<TitleFormValues>
@@ -22,14 +22,18 @@ interface Props {
 }
 
 export function TitleForm({ defaultValues, seasons, leagueName, nationalTeamName, onSubmit, serverError, submitLabel, onCancel }: Props) {
-  const { clubs, leagues, competitions, loading: catalogLoading } = useFootballCatalog()
+  const { clubs, leagues, competitions, nationalTeams, loading: catalogLoading } = useFootballCatalog()
   // El club del título se limita a la liga de la carrera, igual que en partidos;
   // si hay selección cargada, también se puede elegir como "club" del título.
   const clubOptions = filterClubsByLeague(clubs, leagues, leagueName).map((c) => ({ id: c.id, name: c.name }))
   if (nationalTeamName && !clubOptions.some((o) => o.name === nationalTeamName)) {
     clubOptions.push({ id: 'national-team', name: nationalTeamName })
   }
-  const competitionOptions = competitions.map((c) => ({ id: c.id, name: c.name }))
+  // La competición se limita a la confederación del club (por su liga) o de la selección,
+  // así no se puede cargar una Champions League con un club sudamericano, por ejemplo.
+  const nationalTeamConfederation = nationalTeams.find((nt) => nt.name === nationalTeamName)?.confederation ?? null
+  const competitionOptions = filterCompetitionsByConfederation(competitions, leagues, leagueName, nationalTeamConfederation)
+    .map((c) => ({ id: c.id, name: c.name }))
 
   const {
     register,
