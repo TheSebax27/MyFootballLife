@@ -248,8 +248,8 @@ export function DashboardPage() {
                 >
                   <Icon className="size-5" />
                 </div>
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     {label}
                   </p>
                   <p className={cn('text-2xl font-bold tabular-nums', color)}>
@@ -273,11 +273,11 @@ export function DashboardPage() {
                   {loading ? '—' : `${winRate}%`}
                 </div>
               </div>
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Rendimiento
                 </p>
-                <p className="text-xs text-muted-foreground">% de victorias</p>
+                <p className="truncate text-xs text-muted-foreground">% de victorias</p>
               </div>
             </div>
           </div>
@@ -568,7 +568,7 @@ export function DashboardPage() {
         </div>
 
         {/* ── Right panel: player (integrated, no bg) ── */}
-        <div className="relative hidden w-[380px] shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-svh lg:self-start xl:w-[440px]">
+        <div className="relative hidden w-[380px] shrink-0 overflow-hidden xl:sticky xl:top-0 xl:block xl:h-svh xl:self-start 2xl:w-[440px]">
 
           {/* Green diagonal swoosh — right edge accent */}
           <div
