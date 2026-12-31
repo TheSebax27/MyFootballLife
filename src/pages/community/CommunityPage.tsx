@@ -307,10 +307,10 @@ export function CommunityPage() {
           </div>
         )}
 
-        {/* Community Highlights & Tips */}
+        {/* Destacados y consejos de la comunidad */}
         <div className="mt-10">
           <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted-foreground">
-            Community Highlights &amp; Tips
+            Destacados y consejos
           </h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="flex items-start gap-3 rounded-xl border border-border/50 bg-card p-4">
