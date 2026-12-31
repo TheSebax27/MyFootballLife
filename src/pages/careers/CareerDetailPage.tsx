@@ -278,7 +278,7 @@ export function CareerDetailPage() {
             >
               <Icon className="size-4" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
               <p className={cn('text-2xl font-bold tabular-nums', color)}>{value}</p>
             </div>
@@ -381,7 +381,7 @@ export function CareerDetailPage() {
       </div>
 
       {/* ── Right figure panel ── */}
-      <div className="relative hidden w-[520px] shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-svh lg:self-start xl:w-[680px]">
+      <div className="relative hidden w-[520px] shrink-0 overflow-hidden xl:sticky xl:top-0 xl:block xl:h-svh xl:self-start 2xl:w-[680px]">
         <img
           src={figureImg}
           alt=""
