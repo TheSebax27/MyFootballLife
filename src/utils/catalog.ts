@@ -12,25 +12,21 @@ export function filterClubsByLeague(
 }
 
 /**
- * Filtra las competiciones a las relevantes para la confederación del club (por su liga)
- * o de la selección nacional actual de la carrera. Una competición sin confederación
- * asignada (copa doméstica de un país puntual, o torneo global como el Mundial) se
- * muestra siempre. Si la liga no matchea el catálogo (club en modo "Otro"), se
- * muestran todas las competiciones, igual que filterClubsByLeague con los clubes.
+ * Filtra las competiciones a las relevantes para el "scope" elegido (club o selección
+ * nacional) y su confederación. Una competición con scope distinto al pedido queda
+ * afuera siempre (así una copa de club no aparece al elegir la selección, y viceversa).
+ * Dentro del scope correcto, una competición sin confederación asignada (copa doméstica
+ * de un país puntual, o torneo global como el Mundial) se muestra siempre; el resto solo
+ * si su confederación coincide con la pedida.
  */
-export function filterCompetitionsByConfederation(
+export function filterCompetitionsByScope(
   competitions: FootballCompetitionRow[],
-  leagues: FootballLeagueRow[],
-  leagueName?: string | null,
-  nationalTeamConfederation?: string | null,
+  scope: 'club' | 'national_team',
+  confederation?: string | null,
 ): FootballCompetitionRow[] {
-  const league = leagues.find((l) => l.name === leagueName)
-  if (!league) return competitions
-  const clubConfederation = league.confederation
   return competitions.filter((c) => {
+    if (c.scope && c.scope !== scope) return false
     if (!c.confederation) return true
-    if (clubConfederation && c.confederation === clubConfederation) return true
-    if (nationalTeamConfederation && c.confederation === nationalTeamConfederation) return true
-    return false
+    return c.confederation === confederation
   })
 }

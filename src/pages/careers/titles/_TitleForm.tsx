@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { CatalogSelect } from '@/components/shared/CatalogSelect'
 import { useFootballCatalog } from '@/hooks/useFootballCatalog'
-import { filterClubsByLeague, filterCompetitionsByConfederation } from '@/utils/catalog'
+import { filterClubsByLeague, filterCompetitionsByScope } from '@/utils/catalog'
 
 interface Props {
   defaultValues?: Partial<TitleFormValues>
@@ -29,11 +29,6 @@ export function TitleForm({ defaultValues, seasons, leagueName, nationalTeamName
   if (nationalTeamName && !clubOptions.some((o) => o.name === nationalTeamName)) {
     clubOptions.push({ id: 'national-team', name: nationalTeamName })
   }
-  // La competición se limita a la confederación del club (por su liga) o de la selección,
-  // así no se puede cargar una Champions League con un club sudamericano, por ejemplo.
-  const nationalTeamConfederation = nationalTeams.find((nt) => nt.name === nationalTeamName)?.confederation ?? null
-  const competitionOptions = filterCompetitionsByConfederation(competitions, leagues, leagueName, nationalTeamConfederation)
-    .map((c) => ({ id: c.id, name: c.name }))
 
   const {
     register,
@@ -45,6 +40,8 @@ export function TitleForm({ defaultValues, seasons, leagueName, nationalTeamName
     resolver: zodResolver(titleSchema),
     defaultValues: {
       season_id: seasons.length === 1 ? seasons[0].id : '',
+      // Por defecto se asume "club" (el formulario precarga el club actual de la carrera);
+      // si en el futuro se precarga la selección, este default también la detecta bien.
       ...defaultValues,
     },
   })
@@ -52,6 +49,24 @@ export function TitleForm({ defaultValues, seasons, leagueName, nationalTeamName
   const seasonId = watch('season_id')
   const competitionName = watch('competition_name')
   const clubName = watch('club_name')
+
+  // La competición se limita al scope (club o selección) elegido en "Club o selección",
+  // y dentro de ese scope, a su confederación. Así no se puede cargar una Champions League
+  // con un club sudamericano, ni una Copa América con un club europeo, ni una copa de club
+  // apareciendo cuando lo que se cargó fue un título con la selección nacional.
+  const isNationalTeamSelected = !!nationalTeamName && clubName === nationalTeamName
+  const league = leagues.find((l) => l.name === leagueName)
+  const clubConfederation = league?.confederation ?? null
+  const nationalTeamConfederation = nationalTeams.find((nt) => nt.name === nationalTeamName)?.confederation ?? null
+  const competitionOptions = (
+    isNationalTeamSelected
+      ? filterCompetitionsByScope(competitions, 'national_team', nationalTeamConfederation)
+      // Si la liga no matchea el catálogo (club en modo "Otro"), se muestran todas las
+      // competiciones de clubes, igual que filterClubsByLeague con los clubes.
+      : league
+        ? filterCompetitionsByScope(competitions, 'club', clubConfederation)
+        : competitions
+  ).map((c) => ({ id: c.id, name: c.name }))
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">

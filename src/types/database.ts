@@ -55,6 +55,7 @@ export type FootballCompetitionRow = Timestamps & {
   country: string | null
   trophy_url: string | null
   confederation: string | null
+  scope: 'club' | 'national_team' | null
 }
 export type StadiumRow = Timestamps & {
   id: string
