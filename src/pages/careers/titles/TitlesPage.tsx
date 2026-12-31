@@ -122,7 +122,7 @@ export function TitlesPage() {
           {titles.map((t) => (
             <div
               key={t.id}
-              className="flex cursor-pointer items-start gap-4 rounded-xl border bg-card p-4 transition-colors hover:bg-accent/50"
+              className="card-interactive flex cursor-pointer items-start gap-4 rounded-xl border bg-card p-4"
               onClick={() => navigate(`/careers/${career.id}/titles/${t.id}`)}
             >
               <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-yellow-500/10">

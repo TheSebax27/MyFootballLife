@@ -115,7 +115,7 @@ export function TransfersPage() {
               <Link
                 key={transfer.id}
                 to={`/careers/${career.id}/transfers/${transfer.id}`}
-                className="flex items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:bg-accent/50"
+                className="card-interactive flex items-center gap-4 rounded-xl border bg-card p-4"
               >
                 <Badge variant={TRANSFER_TYPE_VARIANT[transfer.type] ?? 'secondary'} className="shrink-0 whitespace-nowrap">
                   {TRANSFER_TYPE_LABEL[transfer.type] ?? transfer.type}

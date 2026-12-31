@@ -129,7 +129,7 @@ export function MatchesPage() {
               <Link
                 key={match.id}
                 to={`/careers/${career.id}/matches/${match.id}`}
-                className="flex items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:bg-accent/50"
+                className="card-interactive flex items-center gap-4 rounded-xl border bg-card p-4"
               >
                 {/* Result badge */}
                 <Badge

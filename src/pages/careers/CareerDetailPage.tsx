@@ -12,6 +12,7 @@ import { toast } from '@/components/ui/toast'
 import { ShareCareerDialog } from '@/components/career/ShareCareerDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { useCareer } from '@/hooks/useCareer'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { MODE_LABEL, STATUS_VARIANT, STATUS_LABEL } from '@/contexts/CareerContext'
 import { supabase } from '@/services/supabase/client'
 import { cn } from '@/utils/cn'
@@ -31,6 +32,7 @@ type TeamBreakdown = { name: string; matches: number; wins: number; draws: numbe
 export function CareerDetailPage() {
   const { career, refreshCareer } = useCareer()
   const { user } = useAuth()
+  const { clubs, nationalTeams } = useFootballCatalog()
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -161,11 +163,20 @@ export function CareerDetailPage() {
 
   const figureImg = isPlayer ? '/images/griz.png' : '/images/mou.png'
 
-  return (
-    <div className="lg:flex lg:h-svh lg:overflow-hidden">
+  const crestUrl = (() => {
+    const name = currentSeason?.club_name || career.club_name
+    if (!name) return null
+    const club = clubs.find((c) => c.name === name)
+    if (club?.badge_url) return club.badge_url
+    const team = nationalTeams.find((t) => t.name === name)
+    return team?.flag_url ?? null
+  })()
 
-      {/* ── Left: scrollable content ── */}
-      <div className="flex-1 overflow-y-auto px-4 py-8">
+  return (
+    <div className="lg:flex">
+
+      {/* ── Left: content ── */}
+      <div className="flex-1 px-4 py-8">
       <div className="mx-auto max-w-4xl">
 
       {/* Header */}
@@ -204,7 +215,14 @@ export function CareerDetailPage() {
               {STATUS_LABEL[career.status] ?? career.status}
             </Badge>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">{career.name}</h1>
+          <div className="flex items-center gap-3">
+            {crestUrl && (
+              <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/50 bg-background">
+                <img src={crestUrl} alt="" className="h-full w-full object-contain p-1" />
+              </div>
+            )}
+            <h1 className="text-3xl font-bold tracking-tight">{career.name}</h1>
+          </div>
           {career.manager_name && <p className="text-muted-foreground">{career.manager_name}</p>}
           {career.national_team && (
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -221,8 +239,12 @@ export function CareerDetailPage() {
       {/* Current season banner */}
       {currentSeason && (
         <div className="mb-6 flex items-center gap-4 rounded-xl border border-primary/20 bg-primary/5 px-5 py-3.5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15">
-            <CalendarDays className="size-4 text-primary" />
+          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary/15">
+            {crestUrl ? (
+              <img src={crestUrl} alt="" className="h-full w-full object-contain p-1" />
+            ) : (
+              <CalendarDays className="size-4 text-primary" />
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">
@@ -361,7 +383,7 @@ export function CareerDetailPage() {
       </div>
 
       {/* ── Right figure panel ── */}
-      <div className="relative hidden w-[520px] shrink-0 lg:block xl:w-[680px]">
+      <div className="relative hidden w-[520px] shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-svh lg:self-start xl:w-[680px]">
         <img
           src={figureImg}
           alt=""

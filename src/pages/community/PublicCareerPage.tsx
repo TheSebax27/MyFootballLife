@@ -5,6 +5,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
 import { PageSpinner } from '@/components/ui/spinner'
 import { useGames } from '@/hooks/useGames'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { supabase } from '@/services/supabase/client'
 import { MODE_LABEL } from '@/contexts/CareerContext'
 import { cn } from '@/utils/cn'
@@ -16,6 +17,7 @@ type TeamBreakdown = { name: string; matches: number; wins: number; draws: numbe
 export function PublicCareerPage() {
   const { id } = useParams<{ id: string }>()
   const games = useGames()
+  const { clubs, nationalTeams } = useFootballCatalog()
   const [career, setCareer] = useState<CareerRow | null>(null)
   const [ownerName, setOwnerName] = useState('Entrenador anónimo')
   const [stats, setStats] = useState<Stats | null>(null)
@@ -114,6 +116,9 @@ export function PublicCareerPage() {
 
   const gameName = games.find((g) => g.id === career.game_id)?.name
   const isPlayer = career.mode === 'player'
+  const crestUrl = career.club_name
+    ? clubs.find((c) => c.name === career.club_name)?.badge_url ?? nationalTeams.find((t) => t.name === career.club_name)?.flag_url ?? null
+    : null
 
   return (
     <AppShell>
@@ -128,7 +133,14 @@ export function PublicCareerPage() {
             <Badge variant="outline">{MODE_LABEL[career.mode] ?? career.mode}</Badge>
             <Badge variant="default">Pública</Badge>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">{career.name}</h1>
+          <div className="flex items-center gap-3">
+            {crestUrl && (
+              <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/50 bg-background">
+                <img src={crestUrl} alt="" className="h-full w-full object-contain p-1" />
+              </div>
+            )}
+            <h1 className="text-3xl font-bold tracking-tight">{career.name}</h1>
+          </div>
           <p className="text-muted-foreground">por {ownerName}</p>
           {career.manager_name && <p className="text-muted-foreground">{career.manager_name}</p>}
           {career.national_team && (

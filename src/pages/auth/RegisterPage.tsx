@@ -34,16 +34,16 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background px-4 py-10">
-      <div className="flex w-full max-w-4xl overflow-hidden rounded-3xl border border-border/50 bg-card shadow-2xl">
-        {/* Left: image */}
-        <div className="relative hidden w-1/2 shrink-0 md:block">
-          <img src="/images/login1.jpg" alt="" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-black/20" />
-        </div>
+    <div className="relative flex min-h-svh items-center justify-center px-4 py-10">
+      {/* Fondo: foto a pantalla completa */}
+      <div className="fixed inset-0 -z-10">
+        <img src="/images/login1.jpg" alt="" className="h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-black/55" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+      </div>
 
-        {/* Right: form */}
-        <div className="flex w-full flex-col justify-center px-8 py-10 sm:px-12 md:w-1/2">
+      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-card/80 p-8 shadow-2xl backdrop-blur-xl sm:p-10">
+        <div className="flex flex-col">
           {success ? (
             <div className="text-center">
               <img src="/images/logo.webp" alt="MyFootballLife" className="mx-auto mb-4 h-14 w-auto object-contain" />

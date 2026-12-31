@@ -72,7 +72,7 @@ export function SeasonsPage() {
             <Link
               key={season.id}
               to={`/careers/${career.id}/seasons/${season.id}`}
-              className="flex items-center justify-between rounded-xl border bg-card p-4 transition-colors hover:bg-accent/50"
+              className="card-interactive flex items-center justify-between rounded-xl border bg-card p-4"
             >
               <div className="flex items-center gap-4">
                 <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary">
