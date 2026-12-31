@@ -311,13 +311,18 @@ export function DashboardPage() {
                   <div className="px-4 pt-4 pb-3">
                     <div className="flex items-start gap-3">
                       {/* Escudo del equipo/selección actual, si lo tenemos en el catálogo */}
-                      <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/50 bg-background">
+                      <div
+                        className={cn(
+                          'flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/50',
+                          crestUrl ? 'bg-background' : career.mode === 'manager' ? 'bg-blue-500/20' : 'bg-emerald-500/20',
+                        )}
+                      >
                         {crestUrl ? (
                           <img src={crestUrl} alt="" className="h-full w-full object-contain p-1" />
                         ) : career.mode === 'manager' ? (
-                          <Shield className="size-5 text-muted-foreground" />
+                          <Shield className="size-5 text-blue-400" fill="currentColor" />
                         ) : (
-                          <User className="size-5 text-muted-foreground" />
+                          <User className="size-5 text-emerald-400" fill="currentColor" />
                         )}
                       </div>
 

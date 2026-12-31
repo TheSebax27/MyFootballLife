@@ -314,14 +314,19 @@ export function CareersPage() {
                     </div>
 
                     <Link to={`/careers/${career.id}`} className="flex flex-1 flex-col px-4 pb-4">
-                      <div className="-mt-6 mb-2 flex items-end gap-3">
-                        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-card bg-background shadow-sm">
+                      <div className="-mt-5 mb-2 flex items-center gap-3">
+                        <div
+                          className={cn(
+                            'flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-card shadow-sm',
+                            crestUrl ? 'bg-background' : isPlayer ? 'bg-emerald-500/20' : 'bg-blue-500/20',
+                          )}
+                        >
                           {crestUrl ? (
                             <img src={crestUrl} alt="" className="h-full w-full object-contain p-1" />
                           ) : isPlayer ? (
-                            <User className="size-5 text-muted-foreground" />
+                            <User className="size-5 text-emerald-400" fill="currentColor" />
                           ) : (
-                            <Shield className="size-5 text-muted-foreground" />
+                            <Shield className="size-5 text-blue-400" fill="currentColor" />
                           )}
                         </div>
                         <span
