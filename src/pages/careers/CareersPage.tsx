@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus, Search, X, Clock, Gamepad2, Target, Users as UsersIcon, Star, TrendingUp, XCircle, Percent, Trophy, Timer, LayoutGrid, User, Shield } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { PageSpinner } from '@/components/ui/spinner'
 import { useAuth } from '@/hooks/useAuth'
 import { useGames } from '@/hooks/useGames'
@@ -52,6 +53,20 @@ export function CareersPage() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [modeFilter, setModeFilter] = useState<'all' | 'player' | 'manager'>('all')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [sortKey, setSortKey] = useState<'recent' | 'name' | 'matches'>('recent')
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        searchInputRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   useEffect(() => {
     if (!user) return
@@ -117,15 +132,19 @@ export function CareersPage() {
 
   const filteredCareers = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return careers.filter((career) => {
+    const list = careers.filter((career) => {
       const matchesMode = modeFilter === 'all' || career.mode === modeFilter
+      const matchesStatus = statusFilter === 'all' || career.status === statusFilter
       const matchesSearch =
         !term ||
         career.name.toLowerCase().includes(term) ||
         Boolean(career.manager_name?.toLowerCase().includes(term))
-      return matchesMode && matchesSearch
+      return matchesMode && matchesStatus && matchesSearch
     })
-  }, [careers, search, modeFilter])
+    if (sortKey === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name))
+    if (sortKey === 'matches') return [...list].sort((a, b) => (careerStats[b.id]?.matches ?? 0) - (careerStats[a.id]?.matches ?? 0))
+    return [...list].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+  }, [careers, search, modeFilter, statusFilter, sortKey, careerStats])
 
   const clubBadgeMap = Object.fromEntries(clubs.filter((c) => c.badge_url).map((c) => [c.name, c.badge_url as string]))
   const teamFlagMap = Object.fromEntries(nationalTeams.filter((t) => t.flag_url).map((t) => [t.name, t.flag_url as string]))
@@ -165,41 +184,75 @@ export function CareersPage() {
         </div>
 
         {!loading && careers.length > 0 && (
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative w-full sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por nombre o DT..."
-                className="pl-9"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="size-4" />
-                </button>
-              )}
+          <div className="mb-6 flex flex-col gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative w-full sm:max-w-xs">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  ref={searchInputRef}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar por nombre o DT..."
+                  className="pl-9 pr-16"
+                />
+                {search ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="size-4" />
+                  </button>
+                ) : (
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-border/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    Ctrl + K
+                  </span>
+                )}
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-full sm:w-44">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los estados</SelectItem>
+                  <SelectItem value="active">Activa</SelectItem>
+                  <SelectItem value="finished">Finalizada</SelectItem>
+                  <SelectItem value="archived">Archivada</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <div className="flex gap-1 rounded-lg border border-border/60 bg-card p-1">
-              {tabs.map((t) => (
-                <button
-                  key={t.value}
-                  type="button"
-                  onClick={() => setModeFilter(t.value)}
-                  className={cn(
-                    'rounded-md px-3 py-1.5 text-xs font-semibold transition-colors',
-                    modeFilter === t.value
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {t.label}
-                </button>
-              ))}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex gap-1 rounded-lg border border-border/60 bg-card p-1">
+                {tabs.map((t) => (
+                  <button
+                    key={t.value}
+                    type="button"
+                    onClick={() => setModeFilter(t.value)}
+                    className={cn(
+                      'rounded-md px-3 py-1.5 text-xs font-semibold transition-colors',
+                      modeFilter === t.value
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="hidden sm:inline">Ordenar por:</span>
+                <Select value={sortKey} onValueChange={(v) => setSortKey(v as typeof sortKey)}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="recent">Más recientes</SelectItem>
+                    <SelectItem value="name">Nombre</SelectItem>
+                    <SelectItem value="matches">Más partidos</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
         )}
@@ -249,6 +302,9 @@ export function CareersPage() {
                       <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1">
                         <span className="rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-bold text-white/90">
                           {career.game?.name ?? 'EA Sports FC'}
+                        </span>
+                        <span className="rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-bold text-white/90">
+                          {MODE_LABEL[career.mode] ?? career.mode}
                         </span>
                         <span className="flex items-center gap-1 rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-bold text-white/90">
                           <span className={cn('size-1.5 rounded-full', STATUS_DOT[career.status] ?? 'bg-muted-foreground')} />

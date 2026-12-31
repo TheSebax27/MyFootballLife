@@ -293,7 +293,7 @@ export function DashboardPage() {
                 to="/careers"
                 className="flex items-center gap-1 text-sm text-primary hover:underline"
               >
-                Ver todas <ChevronRight className="size-3.5" />
+                Ver todas las carreras <ChevronRight className="size-3.5" />
               </Link>
             )}
           </div>
