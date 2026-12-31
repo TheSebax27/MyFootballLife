@@ -12,7 +12,7 @@ type ProfileContextValue = {
 export const ProfileContext = createContext<ProfileContextValue | null>(null)
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [profile, setProfile] = useState<ProfileRow | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -33,10 +33,16 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
+    // Mientras AuthContext todavía está restaurando la sesión, "user" puede
+    // ser null de forma transitoria (no porque no haya sesión, sino porque
+    // todavía no se resolvió). Si se interpreta ese null como "sin perfil",
+    // loading pasa a false antes de tiempo y cualquier guard que dependa de
+    // profile (ej. AdminGuard) redirige con datos todavía no cargados.
+    if (authLoading) return
     setLoading(true)
     fetchProfile()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id])
+  }, [user?.id, authLoading])
 
   return (
     <ProfileContext.Provider value={{ profile, loading, refreshProfile }}>
