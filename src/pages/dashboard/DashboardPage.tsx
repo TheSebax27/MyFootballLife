@@ -208,8 +208,8 @@ export function DashboardPage() {
         <div className="flex-1 px-6 py-6 lg:px-8">
 
           {/* Header */}
-          <div className="mb-6 flex items-start justify-between gap-4">
-            <div>
+          <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
               <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-primary/70 capitalize">
                 {dateLabel}
               </p>
