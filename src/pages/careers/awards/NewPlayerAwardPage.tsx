@@ -86,62 +86,66 @@ export function NewPlayerAwardPage() {
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          <div className="space-y-1.5">
-            <Label htmlFor="season_id">
-              Temporada <span className="text-destructive">*</span>
-            </Label>
-            <div className="relative">
-              <select
-                id="season_id"
-                aria-invalid={!!errors.season_id}
-                className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm"
-                {...register('season_id')}
-              >
-                <option value="">Selecciona una temporada</option>
-                {seasons.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label} {s.club_name ? `— ${s.club_name}` : ''}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <section className="space-y-4 rounded-xl border border-border/50 bg-card p-5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Premio</h2>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="season_id">
+                Temporada <span className="text-destructive">*</span>
+              </Label>
+              <div className="relative">
+                <select
+                  id="season_id"
+                  aria-invalid={!!errors.season_id}
+                  className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm"
+                  {...register('season_id')}
+                >
+                  <option value="">Selecciona una temporada</option>
+                  {seasons.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label} {s.club_name ? `— ${s.club_name}` : ''}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              </div>
+              {errors.season_id && (
+                <p className="text-sm text-destructive">{errors.season_id.message}</p>
+              )}
             </div>
-            {errors.season_id && (
-              <p className="text-sm text-destructive">{errors.season_id.message}</p>
-            )}
-          </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="award_name">
-              Nombre del premio <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="award_name"
-              placeholder="Ej. Balón de Oro, MVP de la temporada..."
-              {...register('award_name')}
-            />
-            {errors.award_name && (
-              <p className="text-sm text-destructive">{errors.award_name.message}</p>
-            )}
-          </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="award_name">
+                Nombre del premio <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="award_name"
+                placeholder="Ej. Balón de Oro, MVP de la temporada..."
+                {...register('award_name')}
+              />
+              {errors.award_name && (
+                <p className="text-sm text-destructive">{errors.award_name.message}</p>
+              )}
+            </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="notes">
-              Notas <span className="text-xs text-muted-foreground">(opcional)</span>
-            </Label>
-            <Textarea
-              id="notes"
-              placeholder="Detalles del premio..."
-              rows={3}
-              {...register('notes')}
-            />
-            {errors.notes && <p className="text-sm text-destructive">{errors.notes.message}</p>}
-          </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="notes">
+                Notas <span className="text-xs text-muted-foreground">(opcional)</span>
+              </Label>
+              <Textarea
+                id="notes"
+                placeholder="Detalles del premio..."
+                rows={3}
+                {...register('notes')}
+              />
+              {errors.notes && <p className="text-sm text-destructive">{errors.notes.message}</p>}
+            </div>
+          </section>
 
           {serverError && (
-        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
-      )}
+            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
+          )}
 
           <div className="flex gap-3 pt-2">
             <Button type="submit" disabled={isSubmitting}>

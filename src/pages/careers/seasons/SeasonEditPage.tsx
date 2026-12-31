@@ -112,112 +112,118 @@ export function SeasonEditPage() {
         Carrera: <span className="font-medium text-foreground">{career.name}</span>
       </p>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* Start year */}
-        <div className="space-y-1.5">
-          <Label htmlFor="start_year">Año de inicio *</Label>
-          <Input
-            id="start_year"
-            placeholder="2024"
-            aria-invalid={!!errors.start_year}
-            {...register('start_year')}
-          />
-          {errors.start_year && (
-            <p className="text-sm text-destructive">{errors.start_year.message}</p>
-          )}
-        </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <section className="space-y-4 rounded-xl border border-border/50 bg-card p-5">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Datos de la temporada</h2>
 
-        {/* Label */}
-        <div className="space-y-1.5">
-          <Label htmlFor="label">Nombre de la temporada *</Label>
-          <Input
-            id="label"
-            placeholder="2024/25"
-            aria-invalid={!!errors.label}
-            {...register('label')}
-          />
-          {errors.label && (
-            <p className="text-sm text-destructive">{errors.label.message}</p>
-          )}
-        </div>
+          {/* Start year */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="start_year">Año de inicio *</Label>
+              <Input
+                id="start_year"
+                placeholder="2024"
+                aria-invalid={!!errors.start_year}
+                {...register('start_year')}
+              />
+              {errors.start_year && (
+                <p className="text-sm text-destructive">{errors.start_year.message}</p>
+              )}
+            </div>
 
-        {/* Club name */}
-        <CatalogSelect
-          label="Club"
-          htmlFor="club_name"
-          optional
-          value={clubName ?? ''}
-          onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
-          options={clubOptions.map((c) => ({ id: c.id, name: c.name }))}
-          placeholder="Selecciona un club"
-          error={errors.club_name?.message}
-          loading={catalogLoading}
-        />
-
-        {/* Formation — solo tiene sentido si diriges al equipo */}
-        {!isPlayer && <div className="space-y-1.5">
-          <Label htmlFor="formation">Formación (opcional)</Label>
-          <Input
-            id="formation"
-            placeholder="Ej. 4-3-3, 4-2-3-1..."
-            {...register('formation')}
-          />
-          {errors.formation && (
-            <p className="text-sm text-destructive">{errors.formation.message}</p>
-          )}
-        </div>}
-
-        {/* Status */}
-        <div className="space-y-2">
-          <Label>Estado</Label>
-          <div className="flex gap-2">
-            {(
-              [
-                { value: 'in_progress', label: 'En curso' },
-                { value: 'completed', label: 'Completada' },
-              ] as const
-            ).map(({ value, label: optLabel }) => {
-              const checked = watch('status') === value
-              return (
-                <label
-                  key={value}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm transition-colors ${
-                    checked
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-input bg-transparent text-foreground hover:bg-accent'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    value={value}
-                    className="sr-only"
-                    {...register('status')}
-                  />
-                  {optLabel}
-                </label>
-              )
-            })}
+            {/* Label */}
+            <div className="space-y-1.5">
+              <Label htmlFor="label">Nombre de la temporada *</Label>
+              <Input
+                id="label"
+                placeholder="2024/25"
+                aria-invalid={!!errors.label}
+                {...register('label')}
+              />
+              {errors.label && (
+                <p className="text-sm text-destructive">{errors.label.message}</p>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Notes */}
-        <div className="space-y-1.5">
-          <Label htmlFor="notes">Notas (opcional)</Label>
-          <Textarea
-            id="notes"
-            placeholder="Objetivos, contexto u observaciones de esta temporada..."
-            rows={3}
-            aria-invalid={!!errors.notes}
-            {...register('notes')}
+          {/* Club name */}
+          <CatalogSelect
+            label="Club"
+            htmlFor="club_name"
+            optional
+            value={clubName ?? ''}
+            onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
+            options={clubOptions.map((c) => ({ id: c.id, name: c.name }))}
+            placeholder="Selecciona un club"
+            error={errors.club_name?.message}
+            loading={catalogLoading}
           />
-          {errors.notes && (
-            <p className="text-sm text-destructive">{errors.notes.message}</p>
-          )}
-        </div>
+
+          {/* Formation — solo tiene sentido si diriges al equipo */}
+          {!isPlayer && <div className="space-y-1.5">
+            <Label htmlFor="formation">Formación (opcional)</Label>
+            <Input
+              id="formation"
+              placeholder="Ej. 4-3-3, 4-2-3-1..."
+              {...register('formation')}
+            />
+            {errors.formation && (
+              <p className="text-sm text-destructive">{errors.formation.message}</p>
+            )}
+          </div>}
+
+          {/* Status */}
+          <div className="space-y-2">
+            <Label>Estado</Label>
+            <div className="flex gap-2">
+              {(
+                [
+                  { value: 'in_progress', label: 'En curso' },
+                  { value: 'completed', label: 'Completada' },
+                ] as const
+              ).map(({ value, label: optLabel }) => {
+                const checked = watch('status') === value
+                return (
+                  <label
+                    key={value}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm transition-colors ${
+                      checked
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-input bg-transparent text-foreground hover:bg-accent'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value={value}
+                      className="sr-only"
+                      {...register('status')}
+                    />
+                    {optLabel}
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Notes */}
+          <div className="space-y-1.5">
+            <Label htmlFor="notes">Notas (opcional)</Label>
+            <Textarea
+              id="notes"
+              placeholder="Objetivos, contexto u observaciones de esta temporada..."
+              rows={3}
+              aria-invalid={!!errors.notes}
+              {...register('notes')}
+            />
+            {errors.notes && (
+              <p className="text-sm text-destructive">{errors.notes.message}</p>
+            )}
+          </div>
+        </section>
 
         {serverError && (
-        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
-      )}
+          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
+        )}
 
         <div className="flex gap-3 pt-2">
           <Button type="submit" disabled={isSubmitting}>

@@ -87,7 +87,7 @@ export function NewTransferPage() {
     : 'Crea una temporada primero antes de registrar fichajes.'
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
+    <div className="mx-auto max-w-4xl px-4 py-10">
       <button
         type="button"
         onClick={() => navigate(-1)}

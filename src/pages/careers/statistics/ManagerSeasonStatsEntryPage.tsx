@@ -128,45 +128,48 @@ export function ManagerSeasonStatsEntryPage() {
           <p className="mt-1 text-sm text-muted-foreground">Crea una temporada primero.</p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          {/* Temporada */}
-          <div className="space-y-1.5">
-            <Label htmlFor="season_id">Temporada <span className="text-destructive">*</span></Label>
-            <div className="relative">
-              <select
-                id="season_id"
-                aria-invalid={!!errors.season_id}
-                className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm"
-                {...register('season_id')}
-              >
-                <option value="">Selecciona una temporada</option>
-                {seasons.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label} {s.club_name ? `— ${s.club_name}` : ''}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <section className="space-y-4 rounded-xl border border-border/50 bg-card p-5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Competición</h2>
+
+            {/* Temporada */}
+            <div className="space-y-1.5">
+              <Label htmlFor="season_id">Temporada <span className="text-destructive">*</span></Label>
+              <div className="relative">
+                <select
+                  id="season_id"
+                  aria-invalid={!!errors.season_id}
+                  className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm"
+                  {...register('season_id')}
+                >
+                  <option value="">Selecciona una temporada</option>
+                  {seasons.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label} {s.club_name ? `— ${s.club_name}` : ''}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              </div>
+              {errors.season_id && <p className="text-sm text-destructive">{errors.season_id.message}</p>}
             </div>
-            {errors.season_id && <p className="text-sm text-destructive">{errors.season_id.message}</p>}
-          </div>
 
-          {/* Competición */}
-          <div className="space-y-1.5">
-            <Label htmlFor="competition_name">
-              Competición <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="competition_name"
-              placeholder="Ej. LaLiga, Copa del Rey, Champions League..."
-              {...register('competition_name')}
-            />
-            {errors.competition_name && <p className="text-sm text-destructive">{errors.competition_name.message}</p>}
-          </div>
+            {/* Competición */}
+            <div className="space-y-1.5">
+              <Label htmlFor="competition_name">
+                Competición <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="competition_name"
+                placeholder="Ej. LaLiga, Copa del Rey, Champions League..."
+                {...register('competition_name')}
+              />
+              {errors.competition_name && <p className="text-sm text-destructive">{errors.competition_name.message}</p>}
+            </div>
+          </section>
 
-          {/* Resultados */}
-          <div className="space-y-3 rounded-xl border bg-card/50 p-4">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Resultados</p>
+          <section className="space-y-4 rounded-xl border border-border/50 bg-card p-5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Resultados</h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor="matches_played">Partidos jugados</Label>
@@ -193,11 +196,11 @@ export function ManagerSeasonStatsEntryPage() {
                 <Input id="goals_against" inputMode="numeric" placeholder="0" {...register('goals_against')} />
               </div>
             </div>
-          </div>
+          </section>
 
           {serverError && (
-        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
-      )}
+            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>
+          )}
 
           <div className="flex gap-3 pt-2">
             <Button type="submit" disabled={isSubmitting}>

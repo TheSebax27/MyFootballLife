@@ -70,53 +70,57 @@ export function TitleForm({ defaultValues, seasons, leagueName, nationalTeamName
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      {/* Temporada */}
-      <div className="space-y-1.5">
-        <Label htmlFor="season_id">Temporada *</Label>
-        <Select value={seasonId} onValueChange={(v: string) => setValue('season_id', v, { shouldValidate: true })}>
-          <SelectTrigger id="season_id">
-            <SelectValue placeholder="Selecciona temporada" />
-          </SelectTrigger>
-          <SelectContent>
-            {seasons.map((s) => (
-              <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {errors.season_id && <p className="text-xs text-destructive">{errors.season_id.message}</p>}
-      </div>
+      <section className="space-y-4 rounded-xl border border-border/50 bg-card p-5">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Título</h2>
 
-      {/* Competición */}
-      <CatalogSelect
-        label="Competición *"
-        htmlFor="competition_name"
-        value={competitionName ?? ''}
-        onChange={(v) => setValue('competition_name', v, { shouldValidate: true })}
-        options={competitionOptions}
-        placeholder="Ej. Liga, Champions League, Copa del Rey…"
-        error={errors.competition_name?.message}
-        loading={catalogLoading}
-      />
+        {/* Temporada */}
+        <div className="space-y-1.5">
+          <Label htmlFor="season_id">Temporada *</Label>
+          <Select value={seasonId} onValueChange={(v: string) => setValue('season_id', v, { shouldValidate: true })}>
+            <SelectTrigger id="season_id">
+              <SelectValue placeholder="Selecciona temporada" />
+            </SelectTrigger>
+            <SelectContent>
+              {seasons.map((s) => (
+                <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.season_id && <p className="text-xs text-destructive">{errors.season_id.message}</p>}
+        </div>
 
-      {/* Club / selección */}
-      <CatalogSelect
-        label="Club o selección"
-        htmlFor="club_name"
-        value={clubName ?? ''}
-        onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
-        options={clubOptions}
-        placeholder="Con quién ganaste este título"
-        error={errors.club_name?.message}
-        loading={catalogLoading}
-        optional
-      />
+        {/* Competición */}
+        <CatalogSelect
+          label="Competición *"
+          htmlFor="competition_name"
+          value={competitionName ?? ''}
+          onChange={(v) => setValue('competition_name', v, { shouldValidate: true })}
+          options={competitionOptions}
+          placeholder="Ej. Liga, Champions League, Copa del Rey…"
+          error={errors.competition_name?.message}
+          loading={catalogLoading}
+        />
 
-      {/* Notas */}
-      <div className="space-y-1.5">
-        <Label htmlFor="notes">Notas</Label>
-        <Textarea id="notes" placeholder="Detalles del título…" rows={3} {...register('notes')} />
-        {errors.notes && <p className="text-xs text-destructive">{errors.notes.message}</p>}
-      </div>
+        {/* Club / selección */}
+        <CatalogSelect
+          label="Club o selección"
+          htmlFor="club_name"
+          value={clubName ?? ''}
+          onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
+          options={clubOptions}
+          placeholder="Con quién ganaste este título"
+          error={errors.club_name?.message}
+          loading={catalogLoading}
+          optional
+        />
+
+        {/* Notas */}
+        <div className="space-y-1.5">
+          <Label htmlFor="notes">Notas</Label>
+          <Textarea id="notes" placeholder="Detalles del título…" rows={3} {...register('notes')} />
+          {errors.notes && <p className="text-xs text-destructive">{errors.notes.message}</p>}
+        </div>
+      </section>
 
       {serverError && (
         <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p>

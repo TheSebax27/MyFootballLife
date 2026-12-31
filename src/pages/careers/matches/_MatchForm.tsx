@@ -74,195 +74,219 @@ export function MatchForm({ defaultValues, seasons, leagueName, nationalTeamName
   }, [seasonId])
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      {/* Season */}
-      <div className="space-y-1.5">
-        <Label htmlFor="season_id">Temporada *</Label>
-        <div className="relative">
-          <select
-            id="season_id"
-            aria-invalid={!!errors.season_id}
-            className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm"
-            {...register('season_id')}
-          >
-            <option value="">Selecciona una temporada</option>
-            {seasons.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label} {s.club_name ? `— ${s.club_name}` : ''}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        </div>
-        {errors.season_id && (
-          <p className="text-sm text-destructive">{errors.season_id.message}</p>
-        )}
-      </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        {/* Columna izquierda */}
+        <div className="space-y-6">
+          <section className="space-y-4 rounded-xl border border-border/50 bg-card p-5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Partido</h2>
 
-      {/* Opponent */}
-      <CatalogSelect
-        label="Rival"
-        required
-        htmlFor="opponent_name"
-        value={opponentName ?? ''}
-        onChange={(v) => setValue('opponent_name', v, { shouldValidate: true })}
-        options={clubs.map((c) => ({ id: c.id, name: c.name }))}
-        placeholder="Selecciona el equipo rival"
-        error={errors.opponent_name?.message}
-        loading={catalogLoading}
-      />
+            {/* Season */}
+            <div className="space-y-1.5">
+              <Label htmlFor="season_id">Temporada *</Label>
+              <div className="relative">
+                <select
+                  id="season_id"
+                  aria-invalid={!!errors.season_id}
+                  className="flex h-9 w-full appearance-none rounded-md border border-input bg-transparent px-3 py-1 pr-8 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm"
+                  {...register('season_id')}
+                >
+                  <option value="">Selecciona una temporada</option>
+                  {seasons.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label} {s.club_name ? `— ${s.club_name}` : ''}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              </div>
+              {errors.season_id && (
+                <p className="text-sm text-destructive">{errors.season_id.message}</p>
+              )}
+            </div>
 
-      {/* Home/Away */}
-      <div className="space-y-2">
-        <Label>Localía</Label>
-        <div className="flex gap-2">
-          {([{ value: true, label: 'Local' }, { value: false, label: 'Visitante' }] as const).map(
-            ({ value, label }) => (
-              <label
-                key={String(value)}
-                className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm transition-colors ${
-                  isHome === value
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-input bg-transparent text-foreground hover:bg-accent'
-                }`}
-              >
-                <input
-                  type="radio"
-                  className="sr-only"
-                  checked={isHome === value}
-                  onChange={() => setValue('is_home', value)}
+            {/* Opponent */}
+            <CatalogSelect
+              label="Rival"
+              required
+              htmlFor="opponent_name"
+              value={opponentName ?? ''}
+              onChange={(v) => setValue('opponent_name', v, { shouldValidate: true })}
+              options={clubs.map((c) => ({ id: c.id, name: c.name }))}
+              placeholder="Selecciona el equipo rival"
+              error={errors.opponent_name?.message}
+              loading={catalogLoading}
+            />
+
+            {/* Home/Away */}
+            <div className="space-y-2">
+              <Label>Localía</Label>
+              <div className="flex gap-2">
+                {([{ value: true, label: 'Local' }, { value: false, label: 'Visitante' }] as const).map(
+                  ({ value, label }) => (
+                    <label
+                      key={String(value)}
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm transition-colors ${
+                        isHome === value
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-input bg-transparent text-foreground hover:bg-accent'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        className="sr-only"
+                        checked={isHome === value}
+                        onChange={() => setValue('is_home', value)}
+                      />
+                      {label}
+                    </label>
+                  ),
+                )}
+              </div>
+            </div>
+
+            {/* Match date */}
+            <div className="space-y-1.5">
+              <Label htmlFor="match_date">Fecha (opcional)</Label>
+              <Input
+                id="match_date"
+                type="date"
+                aria-invalid={!!errors.match_date}
+                {...register('match_date')}
+              />
+            </div>
+          </section>
+
+          <section className="space-y-4 rounded-xl border border-border/50 bg-card p-5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Resultado</h2>
+
+            {/* Score */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="goals_for">Goles a favor *</Label>
+                <Input
+                  id="goals_for"
+                  inputMode="numeric"
+                  placeholder="0"
+                  aria-invalid={!!errors.goals_for}
+                  {...register('goals_for')}
                 />
-                {label}
-              </label>
-            ),
-          )}
-        </div>
-      </div>
+                {errors.goals_for && (
+                  <p className="text-sm text-destructive">{errors.goals_for.message}</p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="goals_against">Goles en contra *</Label>
+                <Input
+                  id="goals_against"
+                  inputMode="numeric"
+                  placeholder="0"
+                  aria-invalid={!!errors.goals_against}
+                  {...register('goals_against')}
+                />
+                {errors.goals_against && (
+                  <p className="text-sm text-destructive">{errors.goals_against.message}</p>
+                )}
+              </div>
+            </div>
 
-      {/* Score */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="goals_for">Goles a favor *</Label>
-          <Input
-            id="goals_for"
-            inputMode="numeric"
-            placeholder="0"
-            aria-invalid={!!errors.goals_for}
-            {...register('goals_for')}
-          />
-          {errors.goals_for && (
-            <p className="text-sm text-destructive">{errors.goals_for.message}</p>
-          )}
+            {/* Penalties */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="penalties_for">Penales a favor (opcional)</Label>
+                <Input
+                  id="penalties_for"
+                  inputMode="numeric"
+                  placeholder="—"
+                  aria-invalid={!!errors.penalties_for}
+                  {...register('penalties_for')}
+                />
+                {errors.penalties_for && (
+                  <p className="text-sm text-destructive">{errors.penalties_for.message}</p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="penalties_against">Penales en contra (opcional)</Label>
+                <Input
+                  id="penalties_against"
+                  inputMode="numeric"
+                  placeholder="—"
+                  aria-invalid={!!errors.penalties_against}
+                  {...register('penalties_against')}
+                />
+                {errors.penalties_against && (
+                  <p className="text-sm text-destructive">{errors.penalties_against.message}</p>
+                )}
+              </div>
+            </div>
+          </section>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="goals_against">Goles en contra *</Label>
-          <Input
-            id="goals_against"
-            inputMode="numeric"
-            placeholder="0"
-            aria-invalid={!!errors.goals_against}
-            {...register('goals_against')}
-          />
-          {errors.goals_against && (
-            <p className="text-sm text-destructive">{errors.goals_against.message}</p>
-          )}
+
+        {/* Columna derecha */}
+        <div className="space-y-6">
+          <section className="space-y-4 rounded-xl border border-border/50 bg-card p-5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Competición y club</h2>
+
+            {/* Competition + Round */}
+            <div className="grid grid-cols-2 gap-4">
+              <CatalogSelect
+                label="Competición"
+                optional
+                htmlFor="competition_name"
+                value={competitionName ?? ''}
+                onChange={(v) => setValue('competition_name', v, { shouldValidate: true })}
+                options={competitions.map((c) => ({ id: c.id, name: c.name }))}
+                placeholder="Liga, Copa, Champions..."
+                error={errors.competition_name?.message}
+                loading={catalogLoading}
+              />
+              <div className="space-y-1.5">
+                <Label htmlFor="round">Jornada / Ronda (opcional)</Label>
+                <Input
+                  id="round"
+                  placeholder="Jornada 1, Cuartos..."
+                  aria-invalid={!!errors.round}
+                  {...register('round')}
+                />
+                {errors.round && (
+                  <p className="text-sm text-destructive">{errors.round.message}</p>
+                )}
+              </div>
+            </div>
+
+            {/* Club name */}
+            <CatalogSelect
+              label="Tu club ese día"
+              optional
+              htmlFor="club_name"
+              value={clubName ?? ''}
+              onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
+              options={myClubOptions}
+              placeholder="Selecciona un club"
+              error={errors.club_name?.message}
+              loading={catalogLoading}
+            />
+          </section>
+
+          <section className="space-y-4 rounded-xl border border-border/50 bg-card p-5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Notas</h2>
+
+            {/* Notes */}
+            <div className="space-y-1.5">
+              <Label htmlFor="notes">Notas (opcional)</Label>
+              <Textarea
+                id="notes"
+                placeholder="Resumen del partido, jugadas destacadas..."
+                rows={3}
+                aria-invalid={!!errors.notes}
+                {...register('notes')}
+              />
+              {errors.notes && (
+                <p className="text-sm text-destructive">{errors.notes.message}</p>
+              )}
+            </div>
+          </section>
         </div>
-      </div>
-
-      {/* Penalties */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="penalties_for">Penales a favor (opcional)</Label>
-          <Input
-            id="penalties_for"
-            inputMode="numeric"
-            placeholder="—"
-            aria-invalid={!!errors.penalties_for}
-            {...register('penalties_for')}
-          />
-          {errors.penalties_for && (
-            <p className="text-sm text-destructive">{errors.penalties_for.message}</p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="penalties_against">Penales en contra (opcional)</Label>
-          <Input
-            id="penalties_against"
-            inputMode="numeric"
-            placeholder="—"
-            aria-invalid={!!errors.penalties_against}
-            {...register('penalties_against')}
-          />
-          {errors.penalties_against && (
-            <p className="text-sm text-destructive">{errors.penalties_against.message}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Match date */}
-      <div className="space-y-1.5">
-        <Label htmlFor="match_date">Fecha (opcional)</Label>
-        <Input
-          id="match_date"
-          type="date"
-          aria-invalid={!!errors.match_date}
-          {...register('match_date')}
-        />
-      </div>
-
-      {/* Competition + Round */}
-      <div className="grid grid-cols-2 gap-4">
-        <CatalogSelect
-          label="Competición"
-          optional
-          htmlFor="competition_name"
-          value={competitionName ?? ''}
-          onChange={(v) => setValue('competition_name', v, { shouldValidate: true })}
-          options={competitions.map((c) => ({ id: c.id, name: c.name }))}
-          placeholder="Liga, Copa, Champions..."
-          error={errors.competition_name?.message}
-          loading={catalogLoading}
-        />
-        <div className="space-y-1.5">
-          <Label htmlFor="round">Jornada / Ronda (opcional)</Label>
-          <Input
-            id="round"
-            placeholder="Jornada 1, Cuartos..."
-            aria-invalid={!!errors.round}
-            {...register('round')}
-          />
-          {errors.round && (
-            <p className="text-sm text-destructive">{errors.round.message}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Club name */}
-      <CatalogSelect
-        label="Tu club ese día"
-        optional
-        htmlFor="club_name"
-        value={clubName ?? ''}
-        onChange={(v) => setValue('club_name', v, { shouldValidate: true })}
-        options={myClubOptions}
-        placeholder="Selecciona un club"
-        error={errors.club_name?.message}
-        loading={catalogLoading}
-      />
-
-      {/* Notes */}
-      <div className="space-y-1.5">
-        <Label htmlFor="notes">Notas (opcional)</Label>
-        <Textarea
-          id="notes"
-          placeholder="Resumen del partido, jugadas destacadas..."
-          rows={3}
-          aria-invalid={!!errors.notes}
-          {...register('notes')}
-        />
-        {errors.notes && (
-          <p className="text-sm text-destructive">{errors.notes.message}</p>
-        )}
       </div>
 
       {serverError && (
