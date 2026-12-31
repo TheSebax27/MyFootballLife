@@ -268,18 +268,18 @@ export function CareerDetailPage() {
       {/* Stats */}
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {statCards.map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-4 py-4">
+          <div key={label} className="flex min-w-0 items-center gap-3 rounded-xl border border-border/50 bg-card px-4 py-4">
             <div
               className={cn(
-                'rounded-lg bg-background p-2',
+                'shrink-0 rounded-lg bg-background p-2',
                 color,
                 label === 'Títulos' && typeof value === 'number' && value > 0 && 'achievement-glow',
               )}
             >
               <Icon className="size-4" />
             </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
               <p className={cn('text-2xl font-bold tabular-nums', color)}>{value}</p>
             </div>
           </div>
@@ -295,12 +295,12 @@ export function CareerDetailPage() {
           <Link
             key={path}
             to={`/careers/${career.id}/${path}`}
-            className="card-interactive group flex flex-col items-center gap-2 rounded-xl border border-border/50 bg-card px-4 py-5 hover:bg-primary/5"
+            className="card-interactive group flex min-w-0 flex-col items-center gap-2 rounded-xl border border-border/50 bg-card px-4 py-5 hover:bg-primary/5"
           >
             <div className={cn('rounded-xl bg-background p-3 transition-colors group-hover:bg-primary/10', color)}>
               <Icon className="size-5" />
             </div>
-            <span className="text-xs font-semibold text-muted-foreground group-hover:text-foreground">
+            <span className="w-full truncate text-center text-xs font-semibold text-muted-foreground group-hover:text-foreground">
               {label}
             </span>
           </Link>
