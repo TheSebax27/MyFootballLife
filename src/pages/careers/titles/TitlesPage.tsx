@@ -3,6 +3,7 @@ import { PageSpinner } from '@/components/ui/spinner'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Trophy } from 'lucide-react'
 import { useCareer } from '@/hooks/useCareer'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { supabase } from '@/services/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -19,6 +20,7 @@ interface TitleRow {
 
 export function TitlesPage() {
   const { career } = useCareer()
+  const { competitions } = useFootballCatalog()
   const navigate = useNavigate()
   const [seasons, setSeasons] = useState<SeasonRow[]>([])
   const [filter, setFilter] = useState<string>('all')
@@ -57,6 +59,9 @@ export function TitlesPage() {
 
   const seasonMap = Object.fromEntries(seasons.map((s) => [s.id, s.label]))
   const isPlayer = career.mode === 'player'
+  const trophyMap = Object.fromEntries(
+    competitions.filter((c) => c.trophy_url).map((c) => [c.name, c.trophy_url as string]),
+  )
 
   return (
     <div className={isPlayer && titles.length > 0 ? 'flex h-[calc(100svh-6.5rem)] overflow-hidden md:h-[calc(100svh-3rem)]' : ''}>
@@ -119,14 +124,20 @@ export function TitlesPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {titles.map((t) => (
+          {titles.map((t) => {
+            const trophyUrl = trophyMap[t.competition_name]
+            return (
             <div
               key={t.id}
               className="card-interactive flex cursor-pointer items-start gap-4 rounded-xl border bg-card p-4"
               onClick={() => navigate(`/careers/${career.id}/titles/${t.id}`)}
             >
-              <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-yellow-500/10">
-                <Trophy className="size-5 text-yellow-500" />
+              <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-yellow-500/10">
+                {trophyUrl ? (
+                  <img src={trophyUrl} alt="" className="h-full w-full object-contain p-1" />
+                ) : (
+                  <Trophy className="size-5 text-yellow-500" fill="currentColor" />
+                )}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold truncate">{t.competition_name}</p>
@@ -141,7 +152,8 @@ export function TitlesPage() {
                 <Badge variant="secondary" className="shrink-0">{seasonMap[t.season_id]}</Badge>
               )}
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

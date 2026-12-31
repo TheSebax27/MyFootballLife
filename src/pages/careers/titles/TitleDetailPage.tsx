@@ -3,6 +3,7 @@ import { PageSpinner } from '@/components/ui/spinner'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Pencil, Trash2, Trophy } from 'lucide-react'
 import { useCareer } from '@/hooks/useCareer'
+import { useFootballCatalog } from '@/hooks/useFootballCatalog'
 import { supabase } from '@/services/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -19,6 +20,7 @@ interface TitleRow {
 
 export function TitleDetailPage() {
   const { career } = useCareer()
+  const { competitions } = useFootballCatalog()
   const { titleId } = useParams<{ titleId: string }>()
   const navigate = useNavigate()
   const [title, setTitle] = useState<TitleRow | null>(null)
@@ -69,6 +71,8 @@ export function TitleDetailPage() {
 
   if (!title) return null
 
+  const trophyUrl = competitions.find((c) => c.name === title.competition_name)?.trophy_url
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
       <button
@@ -83,8 +87,12 @@ export function TitleDetailPage() {
       {/* Header */}
       <div className="mb-8 flex items-start justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-yellow-500/15">
-            <Trophy className="size-7 text-yellow-500" />
+          <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-yellow-500/15">
+            {trophyUrl ? (
+              <img src={trophyUrl} alt="" className="h-full w-full object-contain p-1.5" />
+            ) : (
+              <Trophy className="size-7 text-yellow-500" fill="currentColor" />
+            )}
           </div>
           <div>
             <h1 className="text-3xl font-bold tracking-tight">{title.competition_name}</h1>
